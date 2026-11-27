@@ -130,6 +130,15 @@
                 style="@style/AddPodcastTextView" />
 
             <TextView
+                android:id="@+id/addWebsiteUrlButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/add_podcast_by_website_url"
+                app:drawableStartCompat="@drawable/ic_feed"
+                app:drawableLeftCompat="@drawable/ic_feed"
+                style="@style/AddPodcastTextView" />
+
+            <TextView
                 android:id="@+id/searchPodcastIndexButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

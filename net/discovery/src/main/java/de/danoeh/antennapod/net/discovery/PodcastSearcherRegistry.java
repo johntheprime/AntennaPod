@@ -18,6 +18,8 @@ public class PodcastSearcherRegistry {
             searchProviders.add(new SearcherInfo(new FyydPodcastSearcher(), 0.0f));
             searchProviders.add(new SearcherInfo(new ItunesPodcastSearcher(), 1.0f));
             searchProviders.add(new SearcherInfo(new PodcastIndexPodcastSearcher(), 1.0f));
+            searchProviders.add(new SearcherInfo(new XiaoyuzhouPodcastSearcher(), 0.0f));
+            searchProviders.add(new SearcherInfo(new XimalayaPodcastSearcher(), 0.0f));
         }
         return searchProviders;
     }
