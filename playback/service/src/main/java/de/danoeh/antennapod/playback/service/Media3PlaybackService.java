@@ -896,6 +896,19 @@ public class Media3PlaybackService extends MediaLibraryService {
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         pair -> {
+                            if (pair == null) {
+                                currentPlayable = null;
+                                player.stop();
+                                player.clearMediaItems();
+                                PlaybackPreferences.writeNoMediaPlaying();
+                                EventBus.getDefault().post(new PlayerStatusEvent());
+                                EventBus.getDefault().post(
+                                        new PlaybackServiceEvent(PlaybackServiceEvent.Action.SERVICE_SHUT_DOWN));
+                                if (wasSkipped) {
+                                    EventBus.getDefault().post(new MessageEvent(getString(R.string.no_following_in_queue)));
+                                }
+                                return;
+                            }
                             final FeedMedia nextMedia = pair.first;
                             final MediaItem nextMediaItem = pair.second;
                             if (player == null || confirmStreamingIfNeeded(nextMedia)) {
@@ -924,16 +937,6 @@ public class Media3PlaybackService extends MediaLibraryService {
                         },
                         error -> Log.e(TAG, "Failed to load next queue item", error),
                         () -> {
-                            currentPlayable = null;
-                            player.stop();
-                            player.clearMediaItems();
-                            PlaybackPreferences.writeNoMediaPlaying();
-                            EventBus.getDefault().post(new PlayerStatusEvent());
-                            EventBus.getDefault().post(
-                                    new PlaybackServiceEvent(PlaybackServiceEvent.Action.SERVICE_SHUT_DOWN));
-                            if (wasSkipped) {
-                                EventBus.getDefault().post(new MessageEvent(getString(R.string.no_following_in_queue)));
-                            }
                         });
     }
 
