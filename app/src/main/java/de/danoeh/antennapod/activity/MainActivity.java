@@ -633,7 +633,6 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     @Override
     protected void onStop() {
         super.onStop();
-        autoResumePending = false;
         EventBus.getDefault().unregister(this);
     }
 
