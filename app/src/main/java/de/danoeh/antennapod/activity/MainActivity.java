@@ -115,8 +115,8 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     private OnBackPressedCallback openDefaultPageBackPressedCallback;
     private int lastTheme = 0;
     private Insets systemBarInsets = Insets.NONE;
-    private boolean autoResumePending;
-    private MediaController autoResumeController;
+    private boolean firstStart = true;
+    private boolean userLeftForBackground = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -583,7 +583,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         new RatingDialogManager(this).showIfNeeded();
         getOnBackPressedDispatcher().addCallback(this, openDefaultPageBackPressedCallback);
         getOnBackPressedDispatcher().addCallback(this, bottomSheetBackPressedCallback);
-        if (UserPreferences.isAutoPlayOnLaunch() && !autoResumePending) {
+        if (UserPreferences.isAutoPlayOnLaunch() && (firstStart || userLeftForBackground)) {
+            firstStart = false;
+            userLeftForBackground = false;
             PlaybackController.bindToMedia3Service(this, controller -> {
                 if (!controller.isPlaying()) {
                     AudioManager audioManager = getSystemService(AudioManager.class);
@@ -602,7 +604,6 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                         controller.setMediaItem(MediaItemAdapter.fromMediaIdStub(mediaId));
                         controller.prepare();
                     }
-                    autoResumePending = true;
                     controller.play();
                 }
             });
@@ -634,6 +635,12 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     protected void onStop() {
         super.onStop();
         EventBus.getDefault().unregister(this);
+    }
+
+    @Override
+    public void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        userLeftForBackground = true;
     }
 
     @Override
