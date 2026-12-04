@@ -1,5 +1,7 @@
 package de.danoeh.antennapod.activity;
 
+import android.app.Activity;
+import android.app.Application;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -116,7 +118,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     private int lastTheme = 0;
     private Insets systemBarInsets = Insets.NONE;
     private boolean firstStart = true;
-    private boolean userLeftForBackground = false;
+    private boolean appWasInBackground = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -271,6 +273,43 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                     EventBus.getDefault().postSticky(new EpisodeDownloadEvent(updatedEpisodes));
                 });
 
+        getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            private int startedActivities = 0;
+
+            @Override
+            public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityStarted(@NonNull Activity activity) {
+                if (startedActivities++ == 0) {
+                    appWasInBackground = false;
+                }
+            }
+
+            @Override
+            public void onActivityResumed(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityStopped(@NonNull Activity activity) {
+                if (--startedActivities == 0) {
+                    appWasInBackground = true;
+                }
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
+            }
+
+            @Override
+            public void onActivityDestroyed(@NonNull Activity activity) {
+            }
+        });
     }
 
     @Override
@@ -583,9 +622,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         new RatingDialogManager(this).showIfNeeded();
         getOnBackPressedDispatcher().addCallback(this, openDefaultPageBackPressedCallback);
         getOnBackPressedDispatcher().addCallback(this, bottomSheetBackPressedCallback);
-        if (UserPreferences.isAutoPlayOnLaunch() && (firstStart || userLeftForBackground)) {
+        if (UserPreferences.isAutoPlayOnLaunch() && (firstStart || appWasInBackground)) {
             firstStart = false;
-            userLeftForBackground = false;
+            appWasInBackground = false;
             PlaybackController.bindToMedia3Service(this, controller -> {
                 if (!controller.isPlaying()) {
                     AudioManager audioManager = getSystemService(AudioManager.class);
@@ -635,12 +674,6 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     protected void onStop() {
         super.onStop();
         EventBus.getDefault().unregister(this);
-    }
-
-    @Override
-    public void onUserLeaveHint() {
-        super.onUserLeaveHint();
-        userLeftForBackground = true;
     }
 
     @Override
