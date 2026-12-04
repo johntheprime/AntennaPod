@@ -886,6 +886,13 @@ public class Media3PlaybackService extends MediaLibraryService {
             FeedItem nextItem = DBReader.getNextInQueue(item);
             boolean hasNext = nextItem != null && nextItem.getMedia() != null;
             updateDatabaseAfterPlayback(media, startPosition, ended, wasSkipped, hasNext);
+            if (!hasNext && UserPreferences.isFollowQueue()) {
+                List<FeedItem> queue = DBReader.getQueue();
+                if (!queue.isEmpty() && queue.get(0).getMedia() != null) {
+                    nextItem = queue.get(0);
+                    hasNext = true;
+                }
+            }
             if (hasNext) {
                 return new Pair<>(nextItem.getMedia(),
                         MediaItemAdapter.fromPlayable(Media3PlaybackService.this, nextItem.getMedia(), false));
