@@ -50,13 +50,18 @@ import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterfa
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.net.common.NetworkUtils;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
+import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.playback.base.MediaItemAdapter;
 import de.danoeh.antennapod.playback.cast.CastEnabledActivity;
 import de.danoeh.antennapod.playback.service.PlaybackController;
+import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.databasemaintenanceservice.DatabaseMaintenanceWorker;
 import de.danoeh.antennapod.storage.importexport.AutomaticDatabaseExportWorker;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Maybe;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.ui.common.NavigationToolbarActivity;
@@ -91,6 +96,7 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -118,7 +124,43 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     private int lastTheme = 0;
     private Insets systemBarInsets = Insets.NONE;
     private boolean firstStart = true;
-    private boolean appWasInBackground = false;
+    private static boolean pendingForegroundAutoPlay = false;
+    private static int startedActivities = 0;
+    private static boolean lifecycleCallbackRegistered = false;
+    private static final Application.ActivityLifecycleCallbacks BACKGROUND_CALLBACK =
+            new Application.ActivityLifecycleCallbacks() {
+                @Override
+                public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
+                }
+
+                @Override
+                public void onActivityStarted(@NonNull Activity activity) {
+                    if (startedActivities++ == 0) {
+                        pendingForegroundAutoPlay = activity instanceof MainActivity;
+                    }
+                }
+
+                @Override
+                public void onActivityResumed(@NonNull Activity activity) {
+                }
+
+                @Override
+                public void onActivityPaused(@NonNull Activity activity) {
+                }
+
+                @Override
+                public void onActivityStopped(@NonNull Activity activity) {
+                    --startedActivities;
+                }
+
+                @Override
+                public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
+                }
+
+                @Override
+                public void onActivityDestroyed(@NonNull Activity activity) {
+                }
+            };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -273,43 +315,10 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                     EventBus.getDefault().postSticky(new EpisodeDownloadEvent(updatedEpisodes));
                 });
 
-        getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            private int startedActivities = 0;
-
-            @Override
-            public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
-            }
-
-            @Override
-            public void onActivityStarted(@NonNull Activity activity) {
-                if (startedActivities++ == 0) {
-                    appWasInBackground = false;
-                }
-            }
-
-            @Override
-            public void onActivityResumed(@NonNull Activity activity) {
-            }
-
-            @Override
-            public void onActivityPaused(@NonNull Activity activity) {
-            }
-
-            @Override
-            public void onActivityStopped(@NonNull Activity activity) {
-                if (--startedActivities == 0) {
-                    appWasInBackground = true;
-                }
-            }
-
-            @Override
-            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
-            }
-
-            @Override
-            public void onActivityDestroyed(@NonNull Activity activity) {
-            }
-        });
+        if (!lifecycleCallbackRegistered) {
+            lifecycleCallbackRegistered = true;
+            getApplication().registerActivityLifecycleCallbacks(BACKGROUND_CALLBACK);
+        }
     }
 
     @Override
@@ -622,29 +631,49 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         new RatingDialogManager(this).showIfNeeded();
         getOnBackPressedDispatcher().addCallback(this, openDefaultPageBackPressedCallback);
         getOnBackPressedDispatcher().addCallback(this, bottomSheetBackPressedCallback);
-        if (UserPreferences.isAutoPlayOnLaunch() && (firstStart || appWasInBackground)) {
+        if (UserPreferences.isAutoPlayOnLaunch() && (firstStart || pendingForegroundAutoPlay)) {
             firstStart = false;
-            appWasInBackground = false;
+            pendingForegroundAutoPlay = false;
             PlaybackController.bindToMedia3Service(this, controller -> {
-                if (!controller.isPlaying()) {
-                    AudioManager audioManager = getSystemService(AudioManager.class);
-                    if (!audioManager.isVolumeFixed()) {
-                        int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                        int targetVolume = Math.round(maxVolume * UserPreferences.getAutoPlayVolume());
-                        if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) != targetVolume) {
-                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0);
-                        }
-                    }
-                    if (controller.getCurrentMediaItem() == null) {
-                        long mediaId = PlaybackPreferences.getCurrentlyPlayingFeedMediaId();
-                        if (mediaId == PlaybackPreferences.NO_MEDIA_PLAYING) {
-                            return;
-                        }
-                        controller.setMediaItem(MediaItemAdapter.fromMediaIdStub(mediaId));
-                        controller.prepare();
-                    }
-                    controller.play();
+                if (controller.isPlaying()) {
+                    return;
                 }
+                AudioManager audioManager = getSystemService(AudioManager.class);
+                if (!audioManager.isVolumeFixed()) {
+                    int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                    int targetVolume = Math.round(maxVolume * UserPreferences.getAutoPlayVolume());
+                    if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) != targetVolume) {
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0);
+                    }
+                }
+                if (controller.getCurrentMediaItem() != null) {
+                    controller.play();
+                    return;
+                }
+                long mediaId = PlaybackPreferences.getCurrentlyPlayingFeedMediaId();
+                if (mediaId != PlaybackPreferences.NO_MEDIA_PLAYING) {
+                    controller.setMediaItem(MediaItemAdapter.fromMediaIdStub(mediaId));
+                    controller.prepare();
+                    controller.play();
+                    return;
+                }
+                Maybe.fromCallable(() -> {
+                    List<FeedItem> queue = DBReader.getQueue();
+                    if (queue.isEmpty() || queue.get(0).getMedia() == null) {
+                        return PlaybackPreferences.NO_MEDIA_PLAYING;
+                    }
+                    return queue.get(0).getMedia().getId();
+                })
+                        .filter(id -> id != PlaybackPreferences.NO_MEDIA_PLAYING)
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(id -> {
+                            if (!controller.isPlaying()) {
+                                controller.setMediaItem(MediaItemAdapter.fromMediaIdStub(id));
+                                controller.prepare();
+                                controller.play();
+                            }
+                        }, error -> Log.e(TAG, Log.getStackTraceString(error)));
             });
         }
     }
