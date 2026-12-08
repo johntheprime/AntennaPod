@@ -31,6 +31,9 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentContainerView;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 import com.bumptech.glide.Glide;
@@ -123,8 +126,8 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     private OnBackPressedCallback openDefaultPageBackPressedCallback;
     private int lastTheme = 0;
     private Insets systemBarInsets = Insets.NONE;
-    private boolean firstStart = true;
-    private static boolean pendingForegroundAutoPlay = false;
+    private static boolean processStopped = true;
+    private static boolean suppressForegroundAutoPlay = false;
     private static int startedActivities = 0;
     private static boolean lifecycleCallbackRegistered = false;
     private static final Application.ActivityLifecycleCallbacks BACKGROUND_CALLBACK =
@@ -135,8 +138,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
 
                 @Override
                 public void onActivityStarted(@NonNull Activity activity) {
-                    if (startedActivities++ == 0) {
-                        pendingForegroundAutoPlay = activity instanceof MainActivity;
+                    if (startedActivities++ == 0
+                            && !(activity instanceof MainActivity) && !(activity instanceof SplashActivity)) {
+                        processStopped = false;
                     }
                 }
 
@@ -150,7 +154,12 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
 
                 @Override
                 public void onActivityStopped(@NonNull Activity activity) {
-                    --startedActivities;
+                    if (--startedActivities <= 0) {
+                        startedActivities = 0;
+                        if (activity.isChangingConfigurations()) {
+                            suppressForegroundAutoPlay = true;
+                        }
+                    }
                 }
 
                 @Override
@@ -318,6 +327,12 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         if (!lifecycleCallbackRegistered) {
             lifecycleCallbackRegistered = true;
             getApplication().registerActivityLifecycleCallbacks(BACKGROUND_CALLBACK);
+            ProcessLifecycleOwner.get().getLifecycle().addObserver(new DefaultLifecycleObserver() {
+                @Override
+                public void onStop(@NonNull LifecycleOwner owner) {
+                    processStopped = true;
+                }
+            });
         }
     }
 
@@ -580,6 +595,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     }
 
     private void restartActivity() {
+        suppressForegroundAutoPlay = true;
         finish();
         startActivity(new Intent(this, MainActivity.class));
     }
@@ -631,9 +647,11 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         new RatingDialogManager(this).showIfNeeded();
         getOnBackPressedDispatcher().addCallback(this, openDefaultPageBackPressedCallback);
         getOnBackPressedDispatcher().addCallback(this, bottomSheetBackPressedCallback);
-        if (UserPreferences.isAutoPlayOnLaunch() && (firstStart || pendingForegroundAutoPlay)) {
-            firstStart = false;
-            pendingForegroundAutoPlay = false;
+        boolean shouldAutoPlay = UserPreferences.isAutoPlayOnLaunch()
+                && processStopped && !suppressForegroundAutoPlay;
+        processStopped = false;
+        suppressForegroundAutoPlay = false;
+        if (shouldAutoPlay) {
             PlaybackController.bindToMedia3Service(this, controller -> {
                 if (controller.isPlaying()) {
                     return;
