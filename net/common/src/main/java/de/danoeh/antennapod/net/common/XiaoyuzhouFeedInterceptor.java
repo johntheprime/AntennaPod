@@ -15,6 +15,9 @@ public class XiaoyuzhouFeedInterceptor implements Interceptor {
     @Override
     public Response intercept(Chain chain) throws IOException {
         Request request = chain.request();
+        if (request.header("X-Internal-Fetch") != null) {
+            return chain.proceed(request);
+        }
         String podcastId = XiaoyuzhouFeedGenerator.getPodcastIdFromFeedUrl(request.url().toString());
         if (podcastId != null) {
             return handlePodcastFeed(chain, request, podcastId);
@@ -29,7 +32,10 @@ public class XiaoyuzhouFeedInterceptor implements Interceptor {
     }
 
     private Response handlePodcastFeed(Chain chain, Request request, String podcastId) throws IOException {
-        Request pageRequest = new Request.Builder().url(XiaoyuzhouFeedGenerator.getPodcastUrl(podcastId)).build();
+        Request pageRequest = new Request.Builder()
+                .url(XiaoyuzhouFeedGenerator.getPodcastUrl(podcastId))
+                .addHeader("X-Internal-Fetch", "true")
+                .build();
         String html;
         try (Response pageResponse = AntennapodHttpClient.getHttpClient().newCall(pageRequest).execute()) {
             if (!pageResponse.isSuccessful() || pageResponse.body() == null) {
@@ -48,7 +54,10 @@ public class XiaoyuzhouFeedInterceptor implements Interceptor {
     }
 
     private Response handleEpisodeFeed(Request request, String episodeId) throws IOException {
-        Request pageRequest = new Request.Builder().url(XiaoyuzhouFeedGenerator.getEpisodeUrl(episodeId)).build();
+        Request pageRequest = new Request.Builder()
+                .url(XiaoyuzhouFeedGenerator.getEpisodeUrl(episodeId))
+                .addHeader("X-Internal-Fetch", "true")
+                .build();
         String html;
         try (Response pageResponse = AntennapodHttpClient.getHttpClient().newCall(pageRequest).execute()) {
             if (!pageResponse.isSuccessful() || pageResponse.body() == null) {
