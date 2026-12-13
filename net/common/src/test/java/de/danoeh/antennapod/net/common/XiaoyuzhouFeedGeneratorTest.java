@@ -25,6 +25,12 @@ public class XiaoyuzhouFeedGeneratorTest {
                 "https://www.xiaoyuzhoufm.com/podcast/abc/feed.xml"));
         assertNull(XiaoyuzhouFeedGenerator.getPodcastIdFromFeedUrl(
                 "https://www.xiaoyuzhoufm.com/podcast/abc"));
+        assertEquals("abc", XiaoyuzhouFeedGenerator.getEpisodeIdFromPageUrl(
+                "https://xiaoyuzhoufm.com/episode/abc?from=share"));
+        assertEquals("abc", XiaoyuzhouFeedGenerator.getEpisodeIdFromPageUrl(
+                "https://m.xiaoyuzhoufm.com/episode/abc/?from=share"));
+        assertEquals("https://www.xiaoyuzhoufm.com/episode/abc",
+                XiaoyuzhouFeedGenerator.getEpisodeUrl("abc"));
     }
 
     @Test
@@ -70,5 +76,50 @@ public class XiaoyuzhouFeedGeneratorTest {
         assertTrue(feed.contains("<itunes:duration>3661</itunes:duration>"));
         assertTrue(feed.contains("<enclosure url=\"https://media.example.com/audio.m4a\" "
                 + "length=\"12345678\" type=\"audio/mp4\"/>"));
+    }
+
+    @Test
+    public void testGenerateEpisodeFeed() throws IOException, JSONException {
+        String html = """
+                <html><script id="__NEXT_DATA__" type="application/json">
+                {
+                  "props": {
+                    "pageProps": {
+                      "episode": {
+                        "eid": "64d21694e490c5dee5e2546d",
+                        "pid": "611719d3cb0b82e1df0ad29e",
+                        "type": "EPISODE",
+                        "title": "E30 让奇迹发生",
+                        "description": "♾️ 大家好，欢迎来到「无人知晓」",
+                        "shownotes": "<p>测试内容</p>",
+                        "pubDate": "2023-08-08T10:18:59.807Z",
+                        "duration": 4455,
+                        "enclosure": {"url": "https://media.example.com/audio.m4a"},
+                        "media": {"size": 143347342, "mimeType": "audio/mp4"},
+                        "podcast": {
+                          "title": "无人知晓",
+                          "author": "孟岩",
+                          "brief": "孟岩的播客",
+                          "description": "我，眼中的世界",
+                          "image": {"picUrl": "https://image.xyzcdn.net/FrJquLUC5yZR0tQrShVB857O8J8g.jpg"}
+                        }
+                      },
+                      "id": "episode-page"
+                    }
+                  }
+                }
+                </script></html>
+                """;
+
+        String feed = XiaoyuzhouFeedGenerator.generateEpisodeFeed("64d21694e490c5dee5e2546d", html);
+
+        assertTrue(feed.contains("<title>无人知晓</title>"));
+        assertTrue(feed.contains("无人知晓"));
+        assertTrue(feed.contains("E30 让奇迹发生"));
+        assertTrue(feed.contains("08 Aug 2023 10:18:59 +0000"));
+        assertTrue(feed.contains("<enclosure url=\"https://media.example.com/audio.m4a\" "
+                + "length=\"143347342\" type=\"audio/mp4\"/>"));
+        assertTrue(feed.contains("<guid>64d21694e490c5dee5e2546d</guid>"));
+        assertTrue(feed.contains("64d21694e490c5dee5e2546d"));
     }
 }

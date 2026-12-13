@@ -23,6 +23,8 @@ public class XiaoyuzhouPodcastSearcher implements PodcastSearcher {
     private static final String ITUNES_API_URL = "https://itunes.apple.com/search?media=podcast&limit=20&term=%s";
     private static final Pattern PODCAST_URL_PATTERN = Pattern.compile(
             "https://www\\.xiaoyuzhoufm\\.com/podcast/([a-zA-Z0-9]+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EPISODE_URL_PATTERN = Pattern.compile(
+            "https://www\\.xiaoyuzhoufm\\.com/episode/([a-zA-Z0-9]+)", Pattern.CASE_INSENSITIVE);
 
     public XiaoyuzhouPodcastSearcher() {
     }
@@ -87,17 +89,22 @@ public class XiaoyuzhouPodcastSearcher implements PodcastSearcher {
     public Single<String> lookupUrl(String url) {
         return Single.fromCallable(() -> {
             String podcastId = XiaoyuzhouFeedGenerator.getPodcastIdFromPageUrl(url);
-            if (podcastId == null) {
-                throw new IOException("Not a Xiaoyuzhou podcast URL");
+            if (podcastId != null) {
+                return XiaoyuzhouFeedGenerator.getFeedUrl(podcastId);
             }
-            return XiaoyuzhouFeedGenerator.getFeedUrl(podcastId);
+            String episodeId = XiaoyuzhouFeedGenerator.getEpisodeIdFromPageUrl(url);
+            if (episodeId != null) {
+                return url;
+            }
+            throw new IOException("Not a Xiaoyuzhou URL");
         });
     }
 
     @Override
     public boolean urlNeedsLookup(String url) {
         return !url.contains("/feed.xml")
-                && XiaoyuzhouFeedGenerator.getPodcastIdFromPageUrl(url) != null;
+                && (XiaoyuzhouFeedGenerator.getPodcastIdFromPageUrl(url) != null
+                || XiaoyuzhouFeedGenerator.getEpisodeIdFromPageUrl(url) != null);
     }
 
     @Override
