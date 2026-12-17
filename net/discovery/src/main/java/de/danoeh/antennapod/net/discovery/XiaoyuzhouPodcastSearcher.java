@@ -23,8 +23,6 @@ public class XiaoyuzhouPodcastSearcher implements PodcastSearcher {
     private static final String ITUNES_API_URL = "https://itunes.apple.com/search?media=podcast&limit=20&term=%s";
     private static final Pattern PODCAST_URL_PATTERN = Pattern.compile(
             "https://www\\.xiaoyuzhoufm\\.com/podcast/([a-zA-Z0-9]+)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern EPISODE_URL_PATTERN = Pattern.compile(
-            "https://www\\.xiaoyuzhoufm\\.com/episode/([a-zA-Z0-9]+)", Pattern.CASE_INSENSITIVE);
 
     public XiaoyuzhouPodcastSearcher() {
     }
@@ -76,7 +74,10 @@ public class XiaoyuzhouPodcastSearcher implements PodcastSearcher {
     }
 
     private String execute(String url) throws IOException {
-        Request request = new Request.Builder().url(url).build();
+        Request request = new Request.Builder()
+                .url(url)
+                .addHeader("X-Internal-Fetch", "true")
+                .build();
         try (Response response = AntennapodHttpClient.getHttpClient().newCall(request).execute()) {
             if (!response.isSuccessful() || response.body() == null) {
                 throw new IOException("Could not load Xiaoyuzhou search data: " + response.code());
@@ -93,10 +94,15 @@ public class XiaoyuzhouPodcastSearcher implements PodcastSearcher {
                 return XiaoyuzhouFeedGenerator.getFeedUrl(podcastId);
             }
             String episodeId = XiaoyuzhouFeedGenerator.getEpisodeIdFromPageUrl(url);
-            if (episodeId != null) {
-                return url;
+            if (episodeId == null) {
+                throw new IOException("Not a Xiaoyuzhou URL");
             }
-            throw new IOException("Not a Xiaoyuzhou URL");
+            String html = execute(XiaoyuzhouFeedGenerator.getEpisodeUrl(episodeId));
+            String episodePodcastId = XiaoyuzhouFeedGenerator.getPodcastIdFromEpisodePage(html);
+            if (episodePodcastId.isEmpty()) {
+                throw new IOException("Could not find podcast for Xiaoyuzhou episode");
+            }
+            return XiaoyuzhouFeedGenerator.getFeedUrl(episodePodcastId);
         });
     }
 

@@ -98,15 +98,23 @@ public final class XiaoyuzhouFeedGenerator {
         return xml.toString();
     }
 
-    public static String generateEpisodeFeed(String episodeId, String html) throws IOException, JSONException {
+    public static String getPodcastIdFromEpisodePage(String html) throws IOException, JSONException {
+        return getEpisodeFromPage(html).optString("pid", "");
+    }
+
+    private static JSONObject getEpisodeFromPage(String html) throws IOException, JSONException {
         Matcher nextData = NEXT_DATA_PATTERN.matcher(html);
         if (!nextData.find()) {
             throw new IOException("Could not find Xiaoyuzhou podcast data");
         }
         JSONObject pageData = new JSONObject(nextData.group(1));
-        JSONObject episode = pageData.getJSONObject("props")
+        return pageData.getJSONObject("props")
                 .getJSONObject("pageProps")
                 .getJSONObject("episode");
+    }
+
+    public static String generateEpisodeFeed(String episodeId, String html) throws IOException, JSONException {
+        JSONObject episode = getEpisodeFromPage(html);
 
         String podcastId = episode.optString("pid", "");
         JSONObject podcast = episode.optJSONObject("podcast");

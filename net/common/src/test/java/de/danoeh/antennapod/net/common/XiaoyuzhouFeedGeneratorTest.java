@@ -111,6 +111,8 @@ public class XiaoyuzhouFeedGeneratorTest {
                 </script></html>
                 """;
 
+        assertEquals("611719d3cb0b82e1df0ad29e",
+                XiaoyuzhouFeedGenerator.getPodcastIdFromEpisodePage(html));
         String feed = XiaoyuzhouFeedGenerator.generateEpisodeFeed("64d21694e490c5dee5e2546d", html);
 
         assertTrue(feed.contains("<title>无人知晓</title>"));
