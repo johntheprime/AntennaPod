@@ -1,4 +1,15 @@
-# AntennaPod
+# AntennaPod (opinionated fork)
+
+This is a fork of the [original AntennaPod repository](https://github.com/AntennaPod/AntennaPod), extended with our custom features.
+
+## Our Features
+
+This fork adds local development and automation scripts to manage downloads and queue downloaded episodes:
+
+- `scripts/transfer_downloads_to_debug.py` - transfer downloaded episodes to the debug build
+- `scripts/add_downloaded_episodes_to_queue.py` - add downloaded episodes to the queue
+
+Refer to the [original README](https://github.com/AntennaPod/AntennaPod/blob/develop/README.md) for full documentation on the app.
 
 [![GitHub check runs](https://img.shields.io/github/actions/workflow/status/AntennaPod/AntennaPod/checks.yml?branch=develop)](https://github.com/AntennaPod/AntennaPod/actions/workflows/checks.yml?query=branch%3Adevelop)
 [![License: GPL v3](https://img.shields.io/github/license/AntennaPod/AntennaPod)](https://www.gnu.org/licenses/gpl-3.0)

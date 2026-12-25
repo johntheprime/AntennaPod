@@ -1,0 +1,43 @@
+name: Release opinionated branch
+
+on:
+  push:
+    branches:
+      - opinionated
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+
+      - name: Build release
+        run: |
+          ./gradlew --console=plain :app:assembleRelease \
+            -PopinionatedSuffix=true \
+            -PreleaseStoreFile="$PWD/release-keystore.jks" \
+            -PreleaseStorePassword="${{ secrets.RELEASE_STORE_PASSWORD }}" \
+            -PreleaseKeyAlias="${{ secrets.RELEASE_KEY_ALIAS }}" \
+            -PreleaseKeyPassword="${{ secrets.RELEASE_KEY_PASSWORD }}"
+
+      - name: Create release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: app/build/outputs/apk/*/release/*.apk
+          generate_release_notes: true
+          draft: false

@@ -21,9 +21,15 @@ android {
         release {
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg"
             resValue "string", "app_name", "AntennaPod"
+            if (project.hasProperty('opinionatedSuffix')) {
+                resValue "string", "app_name", "AntennaPod Opinionated"
+            }
         }
         debug {
             resValue "string", "app_name", "AntennaPod Debug"
+            if (project.hasProperty('opinionatedSuffix')) {
+                resValue "string", "app_name", "AntennaPod Opinionated Debug"
+            }
         }
     }
 

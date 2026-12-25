@@ -1,3 +1,12 @@
+# Our Strategy
+This branch (`opinionated`) serves as the release branch for our custom features. All feature branches developed locally should merge into this branch, which aims to have minimum integration effort with upstream.
+
+Key principles:
+- Features are developed on independent feature branches
+- The `opinionated` branch tracks upstream `develop` with selective merges
+- Features are added behind feature flags / opt-in settings to minimize merge conflicts
+- The branch is kept clean for release candidates
+
 # Coding Style
 Never fix any warnings outside the code you wrote.
 Only update existing code if necessary to fulfill the user request.
