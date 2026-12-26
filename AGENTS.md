@@ -7,6 +7,12 @@ Key principles:
 - Features are added behind feature flags / opt-in settings to minimize merge conflicts
 - The branch is kept clean for release candidates
 
+Local development:
+- `scripts/build-opinionated.sh` builds the app with the `AntennaPod Opinionated` name suffix and installs it to a connected phone
+- `scripts/build-opinionated-release.sh` builds a signed release using `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` environment variables
+
+The release workflow (`.github/workflows/release-opinionated.yml`) requires these GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
+
 # Coding Style
 Never fix any warnings outside the code you wrote.
 Only update existing code if necessary to fulfill the user request.
