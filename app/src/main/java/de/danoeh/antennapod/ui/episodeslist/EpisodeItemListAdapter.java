@@ -127,6 +127,8 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
                 holder.itemView.setSelected(true);
             }
         }
+        boolean isHighlighted = holder.itemView.isActivated() || holder.itemView.isSelected();
+        holder.container.setAlpha(item.isPlayed() && !isHighlighted ? 0.5f : 1.0f);
 
         afterBindViewHolder(holder, pos);
         holder.hideSeparatorIfNecessary();
@@ -204,7 +206,7 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
         }
         inflater.inflate(R.menu.feeditemlist_context, menu);
         menu.setHeaderTitle(longPressedItem.getTitle());
-        FeedItemMenuHandler.onPrepareMenu(menu, Collections.singletonList(longPressedItem), R.id.skip_episode_item);
+        FeedItemMenuHandler.onPrepareMenu(menu, Collections.singletonList(longPressedItem));
     }
 
     public boolean onContextItemSelected(MenuItem item) {
