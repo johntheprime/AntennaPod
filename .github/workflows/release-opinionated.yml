@@ -5,6 +5,9 @@ on:
     branches:
       - opinionated
 
+permissions:
+  contents: write
+
 jobs:
   build-release:
     runs-on: ubuntu-latest
@@ -39,6 +42,6 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           tag_name: opinionated-${{ github.run_number }}
+          name: Opinionated Build ${{ github.run_number }}
           files: app/build/outputs/apk/*/release/*.apk
-          generate_release_notes: true
           draft: false
