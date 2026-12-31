@@ -778,6 +778,13 @@ public class Media3PlaybackService extends MediaLibraryService {
             FeedItem nextItem = DBReader.getNextInQueue(item);
             boolean hasNext = nextItem != null && nextItem.getMedia() != null;
             PlayableUtils.updateDatabaseAfterPlayback(this, media, startPosition, ended, wasSkipped, wasPlayed);
+            if (!hasNext && UserPreferences.isFollowQueue()) {
+                List<FeedItem> queue = DBReader.getQueue();
+                if (!queue.isEmpty() && queue.get(0).getMedia() != null) {
+                    nextItem = queue.get(0);
+                    hasNext = true;
+                }
+            }
             if (hasNext) {
                 return new Pair<>(nextItem.getMedia(),
                         MediaItemAdapter.fromPlayable(Media3PlaybackService.this, nextItem.getMedia(), false));
@@ -788,6 +795,19 @@ public class Media3PlaybackService extends MediaLibraryService {
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         pair -> {
+                            if (pair == null) {
+                                currentPlayable = null;
+                                player.stop();
+                                player.clearMediaItems();
+                                PlaybackPreferences.writeNoMediaPlaying();
+                                EventBus.getDefault().post(new PlayerStatusEvent());
+                                EventBus.getDefault().post(
+                                        new PlaybackServiceEvent(PlaybackServiceEvent.Action.SERVICE_SHUT_DOWN));
+                                if (wasSkipped) {
+                                    EventBus.getDefault().post(new MessageEvent(getString(R.string.no_following_in_queue)));
+                                }
+                                return;
+                            }
                             final FeedMedia nextMedia = pair.first;
                             final MediaItem nextMediaItem = pair.second;
                             if (player == null || confirmStreamingIfNeeded(nextMedia)) {
@@ -801,16 +821,6 @@ public class Media3PlaybackService extends MediaLibraryService {
                         },
                         error -> Log.e(TAG, "Failed to load next queue item", error),
                         () -> {
-                            currentPlayable = null;
-                            player.stop();
-                            player.clearMediaItems();
-                            PlaybackPreferences.writeNoMediaPlaying();
-                            EventBus.getDefault().post(new PlayerStatusEvent());
-                            EventBus.getDefault().post(
-                                    new PlaybackServiceEvent(PlaybackServiceEvent.Action.SERVICE_SHUT_DOWN));
-                            if (wasSkipped) {
-                                EventBus.getDefault().post(new MessageEvent(getString(R.string.no_following_in_queue)));
-                            }
                         });
     }
 

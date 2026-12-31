@@ -106,6 +106,8 @@ public class AddFeedFragment extends Fragment {
 
         viewBinding.addViaUrlButton.setOnClickListener(v
                 -> showAddViaUrlDialog());
+        viewBinding.addWebsiteUrlButton.setOnClickListener(v
+                -> showAddViaUrlDialog(R.string.add_podcast_by_website_url, R.string.website_address));
 
         viewBinding.opmlImportButton.setOnClickListener(v -> {
             try {
@@ -145,10 +147,14 @@ public class AddFeedFragment extends Fragment {
     }
 
     private void showAddViaUrlDialog() {
+        showAddViaUrlDialog(R.string.add_podcast_by_url, R.string.rss_address);
+    }
+
+    private void showAddViaUrlDialog(int titleRes, int hintRes) {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getContext());
-        builder.setTitle(R.string.add_podcast_by_url);
+        builder.setTitle(titleRes);
         final EditTextDialogBinding dialogBinding = EditTextDialogBinding.inflate(getLayoutInflater());
-        dialogBinding.textInput.setHint(R.string.rss_address);
+        dialogBinding.textInput.setHint(hintRes);
         dialogBinding.textInput.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_URI);
         dialogBinding.textInput.addTextChangedListener(new TextWatcher() {
