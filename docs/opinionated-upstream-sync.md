@@ -17,6 +17,8 @@ Purpose: preserve opinionated fork changes when merging `upstream/develop` into 
 - `AGENTS.md`, `README.md`
 - `docs/opinionated-architecture-en.md`, `docs/opinionated-architecture-zh.md`, `docs/opinionated-upstream-sync.md`
 - `FEATURE_FIXES.md`, `FINDINGS.md`
+- `ui/common/src/opinionatedRelease/res/` (orange release launcher icon backgrounds and legacy icons)
+- `ui/common/src/opinionatedDebug/res/` (purple debug launcher icon backgrounds and legacy icons)
 - `scripts/adb-wireless.sh`, `scripts/add_downloaded_episodes_to_queue.py`, `scripts/build-opinionated-release.sh`, `scripts/build-opinionated.sh`, `scripts/generate-keystore.sh`, `scripts/sync-release-secrets.sh`, `scripts/transfer_debug_to_release.py`, `scripts/transfer_downloads_to_debug.py`
 - Xiaoyuzhou/Ximalaya sources and tests:
   - `net/common/src/main/java/de/danoeh/antennapod/net/common/XiaoyuzhouFeedGenerator.java`
@@ -49,6 +51,7 @@ Purpose: preserve opinionated fork changes when merging `upstream/develop` into 
 | --- | --- |
 | `app/build.gradle` | Read `opinionated-version.txt` via `opinionatedSemver`; with `-PopinionatedSuffix=true`, set release `applicationIdSuffix ".opinionated"`, provider authority `de.danoeh.antennapod.opinionated.provider`, and versionName `<semver>+upstream.<upstream version>`. Keep `libs.androidx.lifecycle.process` dependency used by auto-play. |
 | `common.gradle` | With `-PopinionatedSuffix=true`, set app names `AntennaPod Opinionated` and `AntennaPod Opinionated Debug`. |
+| `ui/common/build.gradle` | With `-PopinionatedSuffix=true`, add `src/opinionatedRelease/res` to release (orange icon) and replace debug res dirs with `src/opinionatedDebug/res` (purple icon instead of upstream's debug ray icon). Keep main adaptive foreground/monochrome. |
 | `.github/workflows/release-opinionated.yml` | CI bumps patch in `opinionated-version.txt`, commits with `[skip ci]`, builds signed free/play release APKs with `-PopinionatedSuffix=true`, and publishes `opinionated-v<semver>`. |
 | `opinionated-version.txt` | Independent SemVer source of truth; CI auto-bumps the patch on release. |
 | `.gitignore` | Ignore `release-keystore.jks`. |
@@ -90,6 +93,8 @@ grep -n "johntheprime" app/src/main/java/de/danoeh/antennapod/ui/screen/preferen
 grep -n "about_opinionated" ui/preferences/src/main/res/xml/preferences_about.xml
 grep -n "report_bug_message_opinionated\|opinionated_about_title\|opinionated_about_summary" ui/i18n/src/main/res/values/strings.xml
 grep -n "opinionatedSuffix\|opinionatedSemver\|applicationIdSuffix" app/build.gradle common.gradle
+grep -n "opinionatedRelease\|opinionatedDebug" ui/common/build.gradle
+test -d ui/common/src/opinionatedRelease/res && test -d ui/common/src/opinionatedDebug/res
 grep -n "de.danoeh.antennapod.opinionated" scripts/adb-wireless.sh scripts/transfer_debug_to_release.py scripts/transfer_downloads_to_debug.py
 test -f NOTICE && test -f opinionated-version.txt && test -f .github/workflows/release-opinionated.yml
 ```
@@ -99,7 +104,7 @@ Expected results:
 - `MainPreferencesFragment.java` has no `packageHash` / `PREF_CATEGORY_PROJECT` warning logic, and still links to `johntheprime`.
 - `AboutFragment.java` / `BugReportFragment.java` still point to the fork, and `preferences_about.xml` still has `about_opinionated`.
 - All three fork compliance strings remain in `strings.xml`.
-- `app/build.gradle` and `common.gradle` still handle `-PopinionatedSuffix=true`, `.opinionated`, and `opinionatedSemver`.
+- `app/build.gradle` and `common.gradle` still handle `-PopinionatedSuffix=true`, `.opinionated`, and `opinionatedSemver`; `ui/common/build.gradle` still switches to the opinionated release/debug icon resources, and both resource directories still exist.
 - The three scripts still reference `de.danoeh.antennapod.opinionated`.
 - `NOTICE`, `opinionated-version.txt`, and the release workflow still exist.
 

@@ -14,6 +14,7 @@ This is an unofficial fork of the [original AntennaPod repository](https://githu
 - **Suffixed local builds and independent versioning**: `-PopinionatedSuffix=true` changes the app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug`, installs the release as `de.danoeh.antennapod.opinionated` alongside official AntennaPod, and uses versionName `<opinionated semver>+upstream.<upstream version>`.
 - **Signed GitHub releases**: pushes to `opinionated` build signed free/play release APKs via `.github/workflows/release-opinionated.yml`; CI auto-bumps the patch version in `opinionated-version.txt` and publishes `opinionated-v<semver>`.
 - **Spin-off settings screens**: About and Report bug link to this fork instead of the upstream project, and the unofficial-package GPL warning is removed.
+- **Opinionated branding**: building with `-PopinionatedSuffix=true` uses an orange launcher icon for the release app and a purple launcher icon for the debug app, both with the main AntennaPod foreground, so fork builds are visually distinct from official AntennaPod.
 - **Detailed development guide**: [English](docs/opinionated-architecture-en.md) / [中文](docs/opinionated-architecture-zh.md).
 - **Fork module architecture analysis**: [docs/opinionated-module-analysis.md](docs/opinionated-module-analysis.md).
 
