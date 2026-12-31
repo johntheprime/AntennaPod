@@ -135,6 +135,7 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
   - 缓存目录：`~/.cache/antennapod-adb`。
   - Debug APK：`app/build/outputs/apk/play/debug/app-play-debug.apk`；Release APK：`app/build/outputs/apk/play/release/app-play-release.apk`。
   - `ALLOW_UNINSTALL=1` 可在签名/版本冲突时先卸载冲突包（只丢 release 包数据，不影响 debug 数据）。
+- Opinionated 版本号：启用 `-PopinionatedSuffix=true` 时，versionName 为 `<上游版本>-opinionated.<构建号>`。发布工作流传入 GitHub Actions run number（`-PopinionatedVersion=${GITHUB_RUN_NUMBER}`）；本地构建默认使用 `git rev-list --count HEAD`。
 - `scripts/build-opinionated.sh` 委托给 `adb-wireless.sh pipeline-debug`。
 - `scripts/build-opinionated-release.sh` 使用本地 keystore 构建 `:app:assembleRelease`。
 - `scripts/generate-keystore.sh` 在缺失时生成 `release-keystore.jks`（幂等，`FORCE=1` 可覆盖重生成）；默认别名 `opinionated`，密码 `android`（仅本地开发方便，可用环境变量覆盖）。

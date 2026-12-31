@@ -138,6 +138,7 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
   - Cache directory: `~/.cache/antennapod-adb`.
   - Debug APK path: `app/build/outputs/apk/play/debug/app-play-debug.apk`; release: `app/build/outputs/apk/play/release/app-play-release.apk`.
   - `ALLOW_UNINSTALL=1` allows uninstalling a conflicting package before install (release uninstall wipes release data only; debug data is untouched).
+- Opinionated versioning: with `-PopinionatedSuffix=true`, the app versionName is `<upstream version>-opinionated.<build>`. The release workflow passes the GitHub Actions run number (`-PopinionatedVersion=${GITHUB_RUN_NUMBER}`); local builds fall back to `git rev-list --count HEAD`.
 - `scripts/build-opinionated.sh` delegates to `adb-wireless.sh pipeline-debug`.
 - `scripts/build-opinionated-release.sh` builds `:app:assembleRelease` signed with local keystore.
 - `scripts/generate-keystore.sh` creates `release-keystore.jks` if missing (idempotent; set `FORCE=1` to overwrite). Defaults: alias `opinionated`, store/key password `android` (local dev only).
