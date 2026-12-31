@@ -5,6 +5,15 @@ plugins {
 apply from: "../common.gradle"
 apply from: "../playFlavor.gradle"
 
+def opinionatedVersion = providers.provider {
+    if (project.hasProperty('opinionatedVersion')) {
+        return project.getProperty('opinionatedVersion').toString()
+    }
+    return providers.exec {
+        commandLine 'git', 'rev-list', '--count', 'HEAD'
+    }.standardOutput.asText.get().trim()
+}
+
 android {
     namespace "de.danoeh.antennapod"
 
@@ -14,6 +23,9 @@ android {
         // "1.2.3"          -> 1020395
         versionCode 3130004
         versionName "3.13.0-beta4"
+        if (project.hasProperty('opinionatedSuffix')) {
+            versionName "${versionName}-opinionated.${opinionatedVersion.get()}"
+        }
     }
 
     signingConfigs {

@@ -51,6 +51,7 @@ jobs:
         run: |
           ./gradlew --console=plain :app:assembleRelease \
             -PopinionatedSuffix=true \
+            -PopinionatedVersion="${GITHUB_RUN_NUMBER}" \
             -PreleaseStoreFile="$PWD/release-keystore.jks" \
             -PreleaseStorePassword="$RELEASE_STORE_PASSWORD" \
             -PreleaseKeyAlias="$RELEASE_KEY_ALIAS" \
