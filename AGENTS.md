@@ -22,6 +22,7 @@ Local build, test, install pipeline (wireless ADB):
 - Debug app package: `de.danoeh.antennapod.debug`; release app package: `de.danoeh.antennapod`.
 - Build debug with suffix: `-PopinionatedSuffix=true` (sets app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug`).
 - Local release build: `./scripts/build-opinionated-release.sh`. Release install: `ALLOW_UNINSTALL=1 ./scripts/adb-wireless.sh pipeline-release` if the release package has a conflicting signature/version (this uninstalls only the release package; debug app data is unaffected).
+- Unless otherwise specified, install the release build on the locally connected phone (`./scripts/adb-wireless.sh install-release`, adding `ALLOW_UNINSTALL=1` when the release package has a conflicting signature/version).
 - `scripts/build-opinionated.sh` delegates to the wireless debug pipeline.
 - Logs: `./scripts/adb-wireless.sh logcat`; crashes: `./scripts/adb-wireless.sh crash`.
 
