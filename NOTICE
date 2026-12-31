@@ -1,0 +1,16 @@
+AntennaPod Opinionated is an unofficial modified version of AntennaPod.
+
+AntennaPod is Copyright (C) the AntennaPod contributors and is licensed under
+the GNU General Public License, version 3 or later. This fork is also licensed
+under the GNU General Public License, version 3 or later. See LICENSE.
+
+Modifications for AntennaPod Opinionated were made starting 2026 and include:
+- Auto-play on launch
+- Xiaoyuzhou and Ximalaya URL subscription support
+- Opinionated package suffix, independent semantic versioning, release workflow,
+  and local build/data-transfer scripts
+
+The corresponding modified source code is available at:
+https://github.com/johntheprime/AntennaPod (branch: opinionated)
+
+This version is unofficial and is not supported by the AntennaPod team.
