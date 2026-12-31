@@ -1,15 +1,36 @@
 # AntennaPod (opinionated fork)
 
-This is a fork of the [original AntennaPod repository](https://github.com/AntennaPod/AntennaPod), extended with our custom features.
+This is a fork of the [original AntennaPod repository](https://github.com/AntennaPod/AntennaPod), extended with our custom features. The `opinionated` branch is the default and release branch; `develop` mirrors upstream AntennaPod `develop`.
 
 ## Our Features
 
-This fork adds local development and automation scripts to manage downloads and queue downloaded episodes:
+- **Auto-play on launch**: optional playback start when the app opens, with volume control, queue wrap-around, and background/foreground detection.
+- **Xiaoyuzhou and Ximalaya URL subscriptions**: subscribe using podcast/episode website URLs in addition to RSS feeds.
+- **Data transfer and queue scripts**:
+  - `scripts/transfer_debug_to_release.py` - copy all debug app data (database, preferences, media) to the release app without deleting debug data (supports `--dry-run`)
+  - `scripts/transfer_downloads_to_debug.py` - transfer downloaded episodes from release to debug
+  - `scripts/add_downloaded_episodes_to_queue.py` - append downloaded episodes missing from the queue
+- **Local wireless ADB build/test/install pipeline**: `scripts/adb-wireless.sh` connects over Wi-Fi, runs unit tests, builds, installs, and launches the app. Use `pipeline-debug` / `pipeline-release`, `install-debug` / `install-release`, `logcat`, and `crash`.
+- **Suffixed local builds**: `-PopinionatedSuffix=true` changes the app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug`.
+- **Signed GitHub releases**: pushes to `opinionated` build signed free/play release APKs via `.github/workflows/release-opinionated.yml`.
+- **Detailed development guide**: [English](docs/opinionated-architecture-en.md) / [中文](docs/opinionated-architecture-zh.md).
 
-- `scripts/transfer_downloads_to_debug.py` - transfer downloaded episodes to the debug build
-- `scripts/add_downloaded_episodes_to_queue.py` - add downloaded episodes to the queue
+## Local Development Quick Start
 
-Refer to the [original README](https://github.com/AntennaPod/AntennaPod/blob/develop/README.md) for full documentation on the app.
+```bash
+# 1. Generate the local release keystore once (ignored by git)
+scripts/generate-keystore.sh
+# 2. Sync the keystore and passwords to GitHub Actions secrets
+scripts/sync-release-secrets.sh
+# 3. Pair/connect the phone over wireless ADB
+scripts/adb-wireless.sh connect
+# 4. Build, test, install and launch the debug app
+scripts/adb-wireless.sh pipeline-debug
+# 5. Build a signed release locally
+scripts/build-opinionated-release.sh
+```
+
+Developer rules and branch workflow are in [AGENTS.md](AGENTS.md). Refer to the [original README](https://github.com/AntennaPod/AntennaPod/blob/develop/README.md) for upstream AntennaPod documentation.
 
 [![GitHub check runs](https://img.shields.io/github/actions/workflow/status/AntennaPod/AntennaPod/checks.yml?branch=develop)](https://github.com/AntennaPod/AntennaPod/actions/workflows/checks.yml?query=branch%3Adevelop)
 [![License: GPL v3](https://img.shields.io/github/license/AntennaPod/AntennaPod)](https://www.gnu.org/licenses/gpl-3.0)

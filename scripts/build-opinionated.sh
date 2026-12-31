@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-./gradlew --console=plain :app:installPlayDebug -PopinionatedSuffix=true
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$ROOT/scripts/adb-wireless.sh" pipeline-debug "$@"

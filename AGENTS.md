@@ -1,17 +1,41 @@
 # Our Strategy
-This branch (`opinionated`) serves as the release branch for our custom features. All feature branches developed locally should merge into this branch, which aims to have minimum integration effort with upstream.
+This repository is the personal `opinionated` fork of AntennaPod. The `opinionated` branch is the fork's default branch on GitHub and serves as the release branch for all custom features. All locally developed feature branches must merge into `opinionated`.
 
-Key principles:
-- Features are developed on independent feature branches
-- The `opinionated` branch tracks upstream `develop` with selective merges
-- Features are added behind feature flags / opt-in settings to minimize merge conflicts
-- The branch is kept clean for release candidates
+Branch model:
+- `opinionated`: default branch, release branch, and integration point for our features. Keep it buildable.
+- `develop`: mirror of upstream `AntennaPod/AntennaPod` `develop`. Only fast-forward it from `upstream/develop`; do not commit custom work here.
+- Feature branches: create from `opinionated`, keep each feature independent, and merge back into `opinionated` when ready. Do not commit directly to `develop` or `master`.
+- Sync upstream with `git fetch upstream && git checkout develop && git merge --ff-only upstream/develop && git push origin develop`, then `git checkout opinionated && git merge --no-ff upstream/develop`. Push `develop` only as a fast-forward mirror.
+- Resolve conflicts immediately and keep the merge result buildable. Prefer merging over rebasing for already-pushed `opinionated` history.
 
-Local development:
-- `scripts/build-opinionated.sh` builds the app with the `AntennaPod Opinionated` name suffix and installs it to a connected phone
-- `scripts/build-opinionated-release.sh` builds a signed release using `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` environment variables
+Minimal upstream integration:
+- Keep custom changes small, isolated, and behind opt-in settings or feature flags where possible.
+- Do not touch upstream code unless required for the feature. Never reorder or reformat existing upstream code.
+- Put custom documentation in new, uniquely named files (for example `docs/opinionated-architecture-en.md`) instead of modifying upstream docs. Only `AGENTS.md`, `README.md`, and our own new files are intentionally fork-specific.
+- Avoid renaming or deleting upstream files/classes unless unavoidable.
 
-The release workflow (`.github/workflows/release-opinionated.yml`) requires these GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
+Local build, test, install pipeline (wireless ADB):
+- `scripts/adb-wireless.sh` discovers and connects to the phone over Wi-Fi and is the standard local pipeline entry point for this project.
+- First-time pairing: `./scripts/adb-wireless.sh pair <pairing-ip:port> <6-digit-code>`, then `./scripts/adb-wireless.sh connect [IP[:PORT]]`.
+- Full debug pipeline (connect, unit tests, build with `AntennaPod Opinionated Debug` name, install, launch): `./scripts/adb-wireless.sh pipeline-debug`.
+- Debug app package: `de.danoeh.antennapod.debug`; release app package: `de.danoeh.antennapod`.
+- Build debug with suffix: `-PopinionatedSuffix=true` (sets app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug`).
+- Local release build: `./scripts/build-opinionated-release.sh`. Release install: `ALLOW_UNINSTALL=1 ./scripts/adb-wireless.sh pipeline-release` if the release package has a conflicting signature/version (this uninstalls only the release package; debug app data is unaffected).
+- `scripts/build-opinionated.sh` delegates to the wireless debug pipeline.
+- Logs: `./scripts/adb-wireless.sh logcat`; crashes: `./scripts/adb-wireless.sh crash`.
+
+Release signing and GitHub release:
+- Local keystore: `release-keystore.jks` (ignored by git), generated with `scripts/generate-keystore.sh`.
+- Build/sign env vars: `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (local defaults: `release-keystore.jks`, `android`, `opinionated`, `android`).
+- Sync local keystore credentials to GitHub secrets with `scripts/sync-release-secrets.sh`.
+- GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
+- `.github/workflows/release-opinionated.yml` builds signed free/play release APKs on pushes to `opinionated` (or manual dispatch) and publishes them as a GitHub release.
+
+Device data transfer scripts (run manually, device must be rooted):
+- `scripts/transfer_debug_to_release.py`: copies debug app DB, prefs, downloaded media and cache to the release app, rewrites paths, never deletes/clears debug data, backs up both sides locally. Supports `--dry-run`.
+- `scripts/transfer_downloads_to_debug.py`: copies downloaded episodes from release to debug (preserves debug data).
+- `scripts/add_downloaded_episodes_to_queue.py`: appends downloaded episodes missing from the queue.
+- Custom features currently include auto-play on launch, Xiaoyuzhou/Ximalaya URL subscription support, and the scripts above. See `docs/opinionated-architecture-en.md` and `docs/opinionated-architecture-zh.md` for architecture and implementation notes.
 
 # Coding Style
 Never fix any warnings outside the code you wrote.

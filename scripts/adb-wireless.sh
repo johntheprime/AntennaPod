@@ -1,43 +1,42 @@
 #!/usr/bin/env bash
-# Wireless ADB helper for PocketGallery development on macOS.
+# Wireless ADB helper and local build/test/install pipeline for AntennaPod on macOS.
 #
-# Works with Android 11+ "Wireless debugging" (dynamic port + pairing code) and with
+# Supports Android 11+ "Wireless debugging" (dynamic port + pairing code) and
 # legacy "ADB over network" (fixed :5555).
 #
-# The script discovers the phone automatically, no configuration needed:
+# Device discovery:
 #   1. an explicit IP[:PORT] argument or DEVICE_IP env,
-#   2. an already-connected device,
-#   3. mDNS (_adb-tls-connect) — for paired Android 11+ devices,
-#   4. a cached last-known host + port scan of the dynamic range 30000–50000
-#      (that range is where Android picks the wireless-debugging TLS port;
-#      mDNS can be blocked on some routers / stop advertising while connected),
-#   5. a subnet scan for open :5555 — for legacy-mode devices.
+#   2. an already-connected wireless device,
+#   3. mDNS (_adb-tls-connect) for paired Android 11+ devices,
+#   4. a cached last-known host + port scan of 30000-50000,
+#   5. a subnet scan for open :5555 (legacy mode).
 #
-# Workflow after a new feature:
-#   1. ./scripts/adb-wireless.sh connect          # pair once, then this every session
-#   2. ./scripts/adb-wireless.sh install-debug    # builds + installs debug build over Wi-Fi
-#      (or) ./scripts/adb-wireless.sh install-release  # signed release install onto the phone
-#      Debug and release use different signing keys: switching between them
-#      requires uninstalling com.pocketgallery. When that is needed the script
-#      tells you; re-run with ALLOW_UNINSTALL=1 to wipe app data and retry.
-#   3. ./scripts/adb-wireless.sh logcat           # follow crash logs
-#
-# On-device enabling: Settings > Developer options > Wireless debugging > ON
-# First-time pairing: tap "Pair device with pairing code" and run:
+# Typical workflow:
 #   ./scripts/adb-wireless.sh pair <pairing-ip:port> <6-digit-code>
-# then run `connect <ip>` — the dynamic TLS port is found by scanning
-# PORT_SCAN_START–PORT_SCAN_END on that host (python3 asyncio, a few seconds).
-# The working address is cached locally (~/.cache/pocketgallery-adb), so plain
-# `connect` reconnects instantly from then on.
+#   ./scripts/adb-wireless.sh connect [IP[:PORT]]
+#   ./scripts/adb-wireless.sh pipeline-debug
+#   ./scripts/adb-wireless.sh pipeline-release
+#   ./scripts/adb-wireless.sh logcat
+#
+# Debug package:   de.danoeh.antennapod.debug  (app name "AntennaPod Opinionated Debug")
+# Release package: de.danoeh.antennapod        (app name "AntennaPod Opinionated")
+# Debug and release use different signing keys; switching the release package from
+# an official Play build requires uninstalling it and loses that app's data.
+# The debug app has a different package name and is not touched by release installs.
 #
 # Usage:
 #   ./scripts/adb-wireless.sh pair [IP:PORT [CODE]]
-#   ./scripts/adb-wireless.sh connect [IP[:PORT]]  # omit to auto-discover
+#   ./scripts/adb-wireless.sh connect [IP[:PORT]]
 #   ./scripts/adb-wireless.sh status
 #   ./scripts/adb-wireless.sh disconnect [IP]
-#   ./scripts/adb-wireless.sh enable-tcpip       # only for USB-connected device; frees :5555
+#   ./scripts/adb-wireless.sh enable-tcpip
+#   ./scripts/adb-wireless.sh test [extra gradle args]
+#   ./scripts/adb-wireless.sh build-debug [extra gradle args]
+#   ./scripts/adb-wireless.sh build-release [extra gradle args]
 #   ./scripts/adb-wireless.sh install-debug [extra gradle args]
 #   ./scripts/adb-wireless.sh install-release [extra gradle args]
+#   ./scripts/adb-wireless.sh pipeline-debug [extra gradle args]
+#   ./scripts/adb-wireless.sh pipeline-release [extra gradle args]
 #   ./scripts/adb-wireless.sh logcat
 #   ./scripts/adb-wireless.sh crash
 #
@@ -47,15 +46,16 @@
 #   PORT_SCAN_START   dynamic wireless-debugging port range start (default 30000)
 #   PORT_SCAN_END     dynamic wireless-debugging port range end   (default 50000)
 #   PORT_SCAN_JOBS    parallel probes (default 256)
-#   ALLOW_UNINSTALL   1 = uninstall com.pocketgallery when debug/release signing
-#                     keys clash (WIPES app data: index, OCR text, rules)
+#   ALLOW_UNINSTALL   1 = uninstall the conflicting package before installing
+#                     (release uninstall wipes only de.danoeh.antennapod data)
+#   RELEASE_STORE_FILE / RELEASE_STORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD
+#                     local release signing config (defaults to release-keystore.jks,
+#                     android / opinionated / android)
 #
 set -euo pipefail
 
-# Absolute path to this script (survives the cd below; usage() reads it).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SELF="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
-# Repo root is the parent of scripts/ (also tolerate a copy at the repo root).
 if [ -x "$SCRIPT_DIR/../gradlew" ]; then
   ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 else
@@ -63,14 +63,20 @@ else
 fi
 cd "$ROOT"
 
+DEBUG_PACKAGE="de.danoeh.antennapod.debug"
+RELEASE_PACKAGE="de.danoeh.antennapod"
 DEVICE_IP="${DEVICE_IP:-}"
 DEVICE_PORT="${DEVICE_PORT:-5555}"
 PORT_SCAN_START="${PORT_SCAN_START:-30000}"
 PORT_SCAN_END="${PORT_SCAN_END:-50000}"
 PORT_SCAN_JOBS="${PORT_SCAN_JOBS:-256}"
 ALLOW_UNINSTALL="${ALLOW_UNINSTALL:-0}"
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/pocketgallery-adb"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/antennapod-adb"
 CACHE_TARGET_FILE="$CACHE_DIR/last_target"
+RELEASE_STORE_FILE="${RELEASE_STORE_FILE:-$ROOT/release-keystore.jks}"
+RELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}"
+RELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-opinionated}"
+RELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}"
 
 ok() { echo "[OK] $*"; }
 fail() { echo "[FAIL] $*" >&2; exit 1; }
@@ -84,7 +90,6 @@ else
   fail "adb not found; install platform-tools via Android Studio or: brew install --cask android-platform-tools"
 fi
 
-# JDK for Gradle: $JAVA_HOME, else Android Studio's bundled JetBrains Runtime.
 if [ -z "${JAVA_HOME:-}" ]; then
   JBR="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
   if [ -x "$JBR/bin/java" ]; then
@@ -96,8 +101,6 @@ fi
 esc_ip() { echo "$1" | sed 's/[.]/\\./g'; }
 
 wireless_serial() {
-  # First adb-over-Wi-Fi device currently connected: ip:port, or the mDNS
-  # alias Android 11+ uses (`adb-<serial>-<name>._adb-tls-connect._tcp`).
   $ADB devices | awk 'NR>1 && $2=="device" {print $1}' \
     | grep -E ':|_adb-tls-connect[.]_tcp' | head -1 || true
 }
@@ -126,22 +129,18 @@ cached_host() {
   [ -n "$t" ] && echo "${t%%:*}"
 }
 
-# Probe one host for the legacy fixed port; prints "ip" on hit (used via xargs).
 probe_5555() {
   nc -z -G 1 "$1" "$DEVICE_PORT" >/dev/null 2>&1 && echo "$1"
   return 0
 }
 
-# Scan mDNS-announced wireless-debugging services and print "ip:port" (or empty).
 mdns_discover() {
   $ADB mdns check >/dev/null 2>&1 || return 0
-  # Typical line: adb-<serial>-<name>	_adb-tls-connect._tcp.	<ip>:<port>
   $ADB mdns services 2>/dev/null \
     | grep -i "_adb-tls-connect._tcp" \
     | grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]+" | head -1 || true
 }
 
-# Detect the local LAN prefix from the default route's interface, e.g. "192.168.1"
 local_lan_prefix() {
   local iface prefix
   iface=$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')
@@ -151,7 +150,6 @@ local_lan_prefix() {
   echo "$prefix" | awk -F. '{print $1"."$2"."$3}'
 }
 
-# Fall back: scan the /24 subnet for devices with the legacy port open.
 subnet_scan_legacy() {
   local prefix i
   prefix="$(local_lan_prefix)" || return 1
@@ -160,8 +158,6 @@ subnet_scan_legacy() {
     | xargs -n 1 -P 64 "$SELF" __probe_host 2>/dev/null | head -1
 }
 
-# Scan the dynamic wireless-debugging port range on one host and print open ports.
-# Uses a Python asyncio scanner (one process — fast); falls back to nc+xargs without Python 3.
 port_scan() {
   local host="$1"
   if command -v python3 >/dev/null 2>&1; then
@@ -200,8 +196,6 @@ PY
   fi
 }
 
-# Try to reach a known host: cached target, then legacy fixed port, then the dynamic range.
-# Prints the connected "ip:port" on success.
 connect_host() {
   local host="$1" port cached
   cached="$(cached_target)"
@@ -261,14 +255,12 @@ cmd_pair() {
 cmd_connect() {
   local arg="${1:-}" target="" host=""
 
-  # 1. Explicit argument or DEVICE_IP env: bare host or host:port.
   if [ -n "$arg" ]; then
     case "$arg" in *:*) target="$arg" ;; *) host="$arg" ;; esac
   elif [ -n "$DEVICE_IP" ]; then
     case "$DEVICE_IP" in *:*) target="$DEVICE_IP" ;; *) host="$DEVICE_IP" ;; esac
   fi
 
-  # 2. Direct connect when we already have host:port.
   if [ -n "$target" ]; then
     if $ADB connect "$target" >/dev/null 2>&1 && connected_to "$target"; then
       remember_target "$target"
@@ -278,17 +270,14 @@ cmd_connect() {
     fail "Could not connect to $target (pairing expired? run: $0 pair)"
   fi
 
-  # 3. Already connected over Wi-Fi? nothing to do.
   local have
   have="$(wireless_serial)"
   if [ -n "$have" ] && [ -z "$host" ]; then
-    # Only ip:port can be re-dialed; an mDNS alias is session-scoped.
     case "$have" in *:*) remember_target "$have" ;; esac
     ok "Already connected: $have"
     return 0
   fi
 
-  # 4. mDNS (paired devices may announce their dynamic port).
   if [ -z "$target" ]; then
     local discovered
     discovered="$(mdns_discover || true)"
@@ -301,7 +290,6 @@ cmd_connect() {
     fi
   fi
 
-  # 5. Known/cached host: scan the dynamic wireless-debugging port range.
   if [ -z "$host" ]; then
     host="$(cached_host)"
     [ -n "$host" ] && echo "[..] Using cached phone host: $host"
@@ -317,7 +305,6 @@ cmd_connect() {
   - Pairing expired after a reboot/toggle? run: $0 pair <pair-ip:port> <code>"
   fi
 
-  # 6. Legacy devices on the subnet (fixed :5555).
   host="$(subnet_scan_legacy || true)"
   if [ -n "$host" ]; then
     if target="$(connect_host "$host")"; then
@@ -358,45 +345,50 @@ cmd_enable_tcpip() {
   fi
 }
 
-install_one() {
-  local variant="$1"; shift
+ensure_wireless_connected() {
   local serial
   serial="$(wireless_serial)"
-  if [ -n "$serial" ]; then
-    :
-  else
-    echo "[..] Not connected over Wi-Fi — attempting connect"
-    cmd_connect
+  if [ -z "$serial" ]; then
+    echo "[..] Not connected over Wi-Fi — attempting connect" >&2
+    cmd_connect >&2
     serial="$(wireless_serial)"
   fi
   [ -n "$serial" ] || fail "No connected device; run: $0 connect"
+  printf '%s' "$serial"
+}
 
-  local task
+cmd_test() {
+  ./gradlew --console=plain testPlayDebugUnitTest testDebugUnitTest "$@"
+}
+
+cmd_build_debug() {
+  ./gradlew --console=plain :app:assemblePlayDebug -PopinionatedSuffix=true "$@"
+}
+
+cmd_build_release() {
+  [ -f "$RELEASE_STORE_FILE" ] || fail "Release keystore not found: $RELEASE_STORE_FILE (run scripts/generate-keystore.sh)"
+  ./gradlew --console=plain :app:assemblePlayRelease \
+    -PopinionatedSuffix=true \
+    -PreleaseStoreFile="$RELEASE_STORE_FILE" \
+    -PreleaseStorePassword="$RELEASE_STORE_PASSWORD" \
+    -PreleaseKeyAlias="$RELEASE_KEY_ALIAS" \
+    -PreleaseKeyPassword="$RELEASE_KEY_PASSWORD" \
+    "$@"
+}
+
+install_apk() {
+  local variant="$1"
+  local serial package apk
+  serial="$(ensure_wireless_connected)"
   case "$variant" in
-    debug)   task="assembleDebug" ;;
-    release) task="assembleRelease" ;;
+    debug)   package="$DEBUG_PACKAGE" ;;
+    release) package="$RELEASE_PACKAGE" ;;
     *) fail "Unknown variant: $variant" ;;
   esac
+  apk="$ROOT/app/build/outputs/apk/play/$variant/app-play-$variant.apk"
+  [ -f "$apk" ] || fail "$apk missing after build"
 
-  # Builds are split per ABI; install only the APK matching this device.
-  local abi
-  abi="$($ADB -s "$serial" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r' | head -1 || true)"
-  case "$abi" in
-    arm64-v8a|armeabi-v7a|x86_64|x86) ;;
-    *) fail "Unsupported or unknown device ABI: '${abi:-empty}'" ;;
-  esac
-  local apk="app/build/outputs/apk/$variant/app-${abi}-${variant}.apk"
-
-  echo "[..] ./gradlew $task $*   →  device $serial ($abi)"
-  ./gradlew "$task" --stacktrace "$@"
-  if [ ! -f "$apk" ]; then
-    if [ "$variant" = "release" ] && [ -f "app/build/outputs/apk/release/app-${abi}-release-unsigned.apk" ]; then
-      fail "Release APK is UNSIGNED — check secrets/keystore.properties (see secrets/README.md)"
-    fi
-    fail "$apk missing after $task"
-  fi
-
-  echo "[..] adb -s $serial install -r $apk"
+  echo "[..] adb -s $serial install -r $apk ($package)"
   local out
   if out="$($ADB -s "$serial" install -r "$apk" 2>&1)"; then
     echo "$out"
@@ -404,8 +396,8 @@ install_one() {
     case "$out" in
       *INSTALL_FAILED_UPDATE_INCOMPATIBLE*|*INSTALL_FAILED_VERSION_DOWNGRADE*|*"signatures do not match"*)
         if [ "$ALLOW_UNINSTALL" = "1" ]; then
-          echo "[..] Signing keys/version clash — uninstalling com.pocketgallery (app data will be lost)"
-          $ADB -s "$serial" uninstall com.pocketgallery >/dev/null 2>&1 || true
+          echo "[..] Uninstalling $package (its app data will be lost)"
+          $ADB -s "$serial" uninstall "$package" >/dev/null 2>&1 || true
           out="$($ADB -s "$serial" install "$apk" 2>&1)" || {
             echo "$out" >&2
             fail "adb install failed"
@@ -413,8 +405,9 @@ install_one() {
           echo "$out"
         else
           echo "$out" >&2
-          fail "Cannot install $variant over the current app (debug and release use different signing keys).
-  Re-run with ALLOW_UNINSTALL=1 to uninstall com.pocketgallery first (WIPES index/OCR/rules)."
+          fail "Cannot install $variant over the current $package (signature/version mismatch).
+  Re-run with ALLOW_UNINSTALL=1 to uninstall $package first.
+  Release uninstall wipes only $RELEASE_PACKAGE data; $DEBUG_PACKAGE data is untouched."
         fi
         ;;
       *)
@@ -424,10 +417,31 @@ install_one() {
     esac
   fi
 
-  ok "Installed ${variant} build on $serial"
-  $ADB -s "$serial" shell am force-stop com.pocketgallery >/dev/null 2>&1 || true
-  $ADB -s "$serial" shell am start -n com.pocketgallery/.MainActivity >/dev/null 2>&1 || true
-  echo "[..] Launched com.pocketgallery; logs: $0 logcat"
+  ok "Installed $variant build ($package) on $serial"
+  $ADB -s "$serial" shell monkey -p "$package" 1 >/dev/null 2>&1 || true
+  echo "[..] Launched $package; logs: $0 logcat"
+}
+
+cmd_install_debug() {
+  cmd_build_debug "$@"
+  install_apk debug
+}
+
+cmd_install_release() {
+  cmd_build_release "$@"
+  install_apk release
+}
+
+cmd_pipeline_debug() {
+  cmd_connect
+  cmd_test
+  cmd_install_debug "$@"
+}
+
+cmd_pipeline_release() {
+  cmd_connect
+  cmd_test
+  cmd_install_release "$@"
 }
 
 cmd_logcat() {
@@ -442,28 +456,30 @@ cmd_crash() {
   serial="$(any_connected_serial)" || true
   [ -n "${serial:-}" ] || fail "No connected device; run: $0 connect"
   $ADB -s "$serial" logcat -c
-  # Show only fatal exceptions (app crashes) as they happen.
   $ADB -s "$serial" logcat -v color "AndroidRuntime:E" "FatalSignal:F" "*:S"
 }
 
-# internal helpers for scanning (never document)
 case "${1:-}" in
   "__probe_host") probe_5555 "${2:-}"; exit 0 ;;
 esac
 
-# dispatch
 case "${1:-}" in
-  "")               usage; exit 0 ;;
-  "pair")           cmd_pair "${2:-}" "${3:-}" ;;
-  "connect")        cmd_connect "${2:-}" ;;
-  "status")         cmd_status ;;
-  "disconnect")     cmd_disconnect "${2:-}" ;;
-  "enable-tcpip")   cmd_enable_tcpip ;;
-  "logcat")         shift; cmd_logcat "$@" ;;
-  "crash")          cmd_crash ;;
-  "install-debug")  shift; install_one debug "$@" ;;
-  "install-release") shift; install_one release "$@" ;;
-  "install")        fail "Use install-debug or install-release" ;;
-  "-h"|"--help")    usage; exit 0 ;;
-  *)                usage; fail "Unknown command: $1" ;;
+  "")                usage; exit 0 ;;
+  "pair")            cmd_pair "${2:-}" "${3:-}" ;;
+  "connect")         cmd_connect "${2:-}" ;;
+  "status")          cmd_status ;;
+  "disconnect")      cmd_disconnect "${2:-}" ;;
+  "enable-tcpip")    cmd_enable_tcpip ;;
+  "test")            shift; cmd_test "$@" ;;
+  "build-debug")     shift; cmd_build_debug "$@" ;;
+  "build-release")   shift; cmd_build_release "$@" ;;
+  "install-debug")   shift; cmd_install_debug "$@" ;;
+  "install-release") shift; cmd_install_release "$@" ;;
+  "pipeline-debug")  shift; cmd_pipeline_debug "$@" ;;
+  "pipeline-release") shift; cmd_pipeline_release "$@" ;;
+  "logcat")          shift; cmd_logcat "$@" ;;
+  "crash")           cmd_crash ;;
+  "install")         fail "Use install-debug or install-release" ;;
+  "-h"|"--help")     usage; exit 0 ;;
+  *)                 usage; fail "Unknown command: $1" ;;
 esac
