@@ -1,6 +1,6 @@
 # AntennaPod (opinionated fork)
 
-This is a fork of the [original AntennaPod repository](https://github.com/AntennaPod/AntennaPod), extended with our custom features. The `opinionated` branch is the default and release branch; `develop` mirrors upstream AntennaPod `develop`.
+This is an unofficial fork of the [original AntennaPod repository](https://github.com/AntennaPod/AntennaPod), extended with our custom features and licensed under GPL-3.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). The `opinionated` branch is the default and release branch; `develop` mirrors upstream AntennaPod `develop`.
 
 ## Our Features
 
@@ -13,6 +13,7 @@ This is a fork of the [original AntennaPod repository](https://github.com/Antenn
 - **Local wireless ADB build/test/install pipeline**: `scripts/adb-wireless.sh` connects over Wi-Fi, runs unit tests, builds, installs, and launches the app. Use `pipeline-debug` / `pipeline-release`, `install-debug` / `install-release`, `logcat`, and `crash`.
 - **Suffixed local builds and independent versioning**: `-PopinionatedSuffix=true` changes the app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug`, installs the release as `de.danoeh.antennapod.opinionated` alongside official AntennaPod, and uses versionName `<opinionated semver>+upstream.<upstream version>`.
 - **Signed GitHub releases**: pushes to `opinionated` build signed free/play release APKs via `.github/workflows/release-opinionated.yml`; CI auto-bumps the patch version in `opinionated-version.txt` and publishes `opinionated-v<semver>`.
+- **Spin-off settings screens**: About and Report bug link to this fork instead of the upstream project, and the unofficial-package GPL warning is removed.
 - **Detailed development guide**: [English](docs/opinionated-architecture-en.md) / [中文](docs/opinionated-architecture-zh.md).
 
 ## Local Development Quick Start

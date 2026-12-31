@@ -143,6 +143,13 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
 - `.github/workflows/release-opinionated.yml` 在推送到 `opinionated` 或手动触发时：自动递增 `opinionated-version.txt` 并推送版本提交、校验 secrets、解码 keystore、以 `-PopinionatedSuffix=true` 构建已签名 free/play release APK，并创建/更新 GitHub Release `opinionated-v<semver>`。
 - Release 签名 Gradle 属性：`releaseStoreFile`、`releaseStorePassword`、`releaseKeyAlias`、`releaseKeyPassword`（见 `app/build.gradle` 的 `signingConfigs.releaseConfig`）。
 
+### 5.5 GPL 合规与衍生版界面
+
+- AntennaPod 采用 GPL-3.0；本 fork 保留 `LICENSE`，并新增 `NOTICE` 记录修改说明与源码地址。
+- `MainPreferencesFragment` 移除了上游针对非官方包名的哈希检查与警告；Project 分类保持显示，文档/贡献链接指向本 fork（隐藏上游论坛链接）。
+- About 页面新增 “AntennaPod Opinionated (unofficial)” 条目链接到本 fork 仓库；Report bug 页面链接到本 fork 的 GitHub Issues，隐藏上游论坛按钮，并显示 fork 专属提示。
+- 发布 tag 与源码归档提供已发布 APK 对应的完整源码。
+
 ## 6. 架构/实现取舍说明
 
 - **优先降低上游合并成本**：自定义代码集中在少量文件，新增文档独立成文件，上游 README/模块文档更新时不会冲突。

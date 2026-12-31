@@ -146,6 +146,13 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
 - `.github/workflows/release-opinionated.yml` runs on pushes to `opinionated` and manual dispatch: bumps `opinionated-version.txt` and pushes the bump commit, checks secrets, decodes keystore, builds signed release APKs with `-PopinionatedSuffix=true`, and creates/updates GitHub release `opinionated-v<semver>` with both free/play APKs.
 - Release signing Gradle properties: `releaseStoreFile`, `releaseStorePassword`, `releaseKeyAlias`, `releaseKeyPassword` (in `app/build.gradle` `signingConfigs.releaseConfig`).
 
+### 5.5 GPL compliance and spin-off screens
+
+- AntennaPod is GPL-3.0; this fork keeps `LICENSE` and adds `NOTICE` with the modification statement and source URL.
+- `MainPreferencesFragment` removes upstream's unofficial-package hash check and warning; the Project category stays visible and its documentation/contribute links point to this fork (the upstream forum link is hidden).
+- About adds an "AntennaPod Opinionated (unofficial)" entry linking to the fork repository; Report bug links to the fork's GitHub issues, hides the upstream forum button, and shows fork-specific guidance.
+- Release tags and source archives provide the corresponding source for published APK releases.
+
 ## 6. Architectural decisions and trade-offs considered
 
 - **Upstream merge cost first**: custom changes are kept in few files; new docs are separate files so upstream README/module docs updates merge cleanly.
