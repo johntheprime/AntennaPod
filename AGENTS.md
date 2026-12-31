@@ -7,6 +7,7 @@ Branch model:
 - Feature branches: create from `opinionated`, keep each feature independent, and merge back into `opinionated` when ready. Do not commit directly to `develop` or `master`.
 - Sync upstream with `git fetch upstream && git checkout develop && git merge --ff-only upstream/develop && git push origin develop`, then `git checkout opinionated && git merge --no-ff upstream/develop`. Push `develop` only as a fast-forward mirror.
 - Resolve conflicts immediately and keep the merge result buildable. Prefer merging over rebasing for already-pushed `opinionated` history.
+- One feature or fix per commit. Keep each commit focused on a single change, and commit often as work progresses instead of bundling unrelated changes.
 
 Minimal upstream integration:
 - Keep custom changes small, isolated, and behind opt-in settings or feature flags where possible.
