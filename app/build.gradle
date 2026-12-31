@@ -45,7 +45,12 @@ android {
             resValue "string", "provider_authority", "de.danoeh.antennapod.debug.provider"
         }
         release {
-            resValue "string", "provider_authority", "de.danoeh.antennapod.provider"
+            if (project.hasProperty('opinionatedSuffix')) {
+                applicationIdSuffix ".opinionated"
+                resValue "string", "provider_authority", "de.danoeh.antennapod.opinionated.provider"
+            } else {
+                resValue "string", "provider_authority", "de.danoeh.antennapod.provider"
+            }
             minifyEnabled true
             shrinkResources true
             signingConfig signingConfigs.releaseConfig

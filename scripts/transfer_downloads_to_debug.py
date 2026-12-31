@@ -9,7 +9,7 @@ import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
-RELEASE_PACKAGE = "de.danoeh.antennapod"
+RELEASE_PACKAGE = "de.danoeh.antennapod.opinionated"
 DEBUG_PACKAGE = "de.danoeh.antennapod.debug"
 FILES_ROOT = "/storage/emulated/0/Android/data"
 RELEASE_FILES = f"{FILES_ROOT}/{RELEASE_PACKAGE}/files"

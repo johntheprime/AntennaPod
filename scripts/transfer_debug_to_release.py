@@ -11,7 +11,7 @@ import time
 from pathlib import Path, PurePosixPath
 
 DEBUG_PACKAGE = "de.danoeh.antennapod.debug"
-RELEASE_PACKAGE = "de.danoeh.antennapod"
+RELEASE_PACKAGE = "de.danoeh.antennapod.opinionated"
 FILES_ROOT = "/storage/emulated/0/Android/data"
 DEBUG_FILES = f"{FILES_ROOT}/{DEBUG_PACKAGE}/files"
 RELEASE_FILES = f"{FILES_ROOT}/{RELEASE_PACKAGE}/files"

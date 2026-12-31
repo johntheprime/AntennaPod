@@ -18,8 +18,9 @@
 #   ./scripts/adb-wireless.sh pipeline-release
 #   ./scripts/adb-wireless.sh logcat
 #
-# Debug package:   de.danoeh.antennapod.debug  (app name "AntennaPod Opinionated Debug")
-# Release package: de.danoeh.antennapod        (app name "AntennaPod Opinionated")
+# Debug package:   de.danoeh.antennapod.debug       (app name "AntennaPod Opinionated Debug")
+# Release package: de.danoeh.antennapod.opinionated (app name "AntennaPod Opinionated")
+# Official package: de.danoeh.antennapod is never touched; the opinionated release installs alongside it.
 # Debug and release use different signing keys; switching the release package from
 # an official Play build requires uninstalling it and loses that app's data.
 # The debug app has a different package name and is not touched by release installs.
@@ -47,7 +48,7 @@
 #   PORT_SCAN_END     dynamic wireless-debugging port range end   (default 50000)
 #   PORT_SCAN_JOBS    parallel probes (default 256)
 #   ALLOW_UNINSTALL   1 = uninstall the conflicting package before installing
-#                     (release uninstall wipes only de.danoeh.antennapod data)
+#                     (release uninstall wipes only de.danoeh.antennapod.opinionated data)
 #   RELEASE_STORE_FILE / RELEASE_STORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD
 #                     local release signing config (defaults to release-keystore.jks,
 #                     android / opinionated / android)
@@ -64,7 +65,7 @@ fi
 cd "$ROOT"
 
 DEBUG_PACKAGE="de.danoeh.antennapod.debug"
-RELEASE_PACKAGE="de.danoeh.antennapod"
+RELEASE_PACKAGE="de.danoeh.antennapod.opinionated"
 DEVICE_IP="${DEVICE_IP:-}"
 DEVICE_PORT="${DEVICE_PORT:-5555}"
 PORT_SCAN_START="${PORT_SCAN_START:-30000}"
