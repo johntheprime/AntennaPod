@@ -18,6 +18,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Bump opinionated version
+        id: version
+        run: |
+          git fetch origin opinionated
+          git checkout -B opinionated origin/opinionated
+          version="$(tr -d '[:space:]' < opinionated-version.txt)"
+          if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "Invalid semantic version in opinionated-version.txt: $version" >&2
+            exit 1
+          fi
+          major="${BASH_REMATCH[1]}"
+          minor="${BASH_REMATCH[2]}"
+          patch="${BASH_REMATCH[3]}"
+          next="${major}.${minor}.$((patch + 1))"
+          printf '%s\n' "$next" > opinionated-version.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add opinionated-version.txt
+          git commit -m "Bump opinionated version to ${next} [skip ci]"
+          git push origin opinionated
+          echo "semver=${next}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK
         uses: actions/setup-java@v5
@@ -51,7 +76,6 @@ jobs:
         run: |
           ./gradlew --console=plain :app:assembleRelease \
             -PopinionatedSuffix=true \
-            -PopinionatedVersion="${GITHUB_RUN_NUMBER}" \
             -PreleaseStoreFile="$PWD/release-keystore.jks" \
             -PreleaseStorePassword="$RELEASE_STORE_PASSWORD" \
             -PreleaseKeyAlias="$RELEASE_KEY_ALIAS" \
@@ -60,15 +84,17 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: opinionated-${{ github.run_number }}
-          TITLE: Opinionated Build ${{ github.run_number }}
+          VERSION: ${{ steps.version.outputs.semver }}
+          BUILT_SHA: ${{ steps.version.outputs.sha }}
+          TAG: opinionated-v${{ steps.version.outputs.semver }}
+          TITLE: Opinionated v${{ steps.version.outputs.semver }}
         run: |
           mapfile -t apks < <(find app/build/outputs/apk -path '*/release/*.apk' -type f | sort)
           if [ "${#apks[@]}" -eq 0 ]; then
             echo "No release APKs found" >&2
             exit 1
           fi
-          NOTES="Automated release build of \`${GITHUB_SHA}\`."
+          NOTES="Automated release build of opinionated v${VERSION} at \`${BUILT_SHA}\`."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${apks[@]}" --clobber
           else
