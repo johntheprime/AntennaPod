@@ -625,6 +625,7 @@
     <!-- Report bug -->
     <string name="report_bug_title">Report bug</string>
     <string name="report_bug_message">Sorry to hear something isn’t working. We’d love your help to improve AntennaPod. Please check our forum or GitHub to see if the issue has already been reported. If not, let us know and we’ll investigate.</string>
+    <string name="report_bug_message_opinionated">This is the unofficial AntennaPod Opinionated fork. Please report issues on our GitHub page rather than to the AntennaPod team.</string>
     <string name="report_bug_device_info_title">Device</string>
     <string name="report_bug_attrib_app_version">App version</string>
     <string name="report_bug_attrib_android_version">Android version</string>
@@ -639,6 +640,8 @@
     <!-- About screen -->
     <string name="about_pref">About</string>
     <string name="antennapod_version">AntennaPod version</string>
+    <string name="opinionated_about_title">AntennaPod Opinionated (unofficial)</string>
+    <string name="opinionated_about_summary">GPL-3.0 modification of AntennaPod. Modified source: github.com/johntheprime/AntennaPod</string>
     <string name="contributors">Contributors</string>
     <string name="contributors_summary">Everyone can help to make AntennaPod better - with code, translations or by helping users in our forum</string>
     <string name="developers">Developers</string>
