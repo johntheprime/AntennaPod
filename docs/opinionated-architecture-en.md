@@ -86,7 +86,7 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
 - Use `EventBus` for cross-component updates, `DBWriter` for persistence, WorkManager for deferrable background jobs, and RxJava/executors for async work.
 - Add user-visible strings only to the English `ui/i18n/src/main/res/values/strings.xml`; do not edit translated `values-*` files.
 - Checkstyle/SpotBugs/Lint are configured (`./gradlew checkstyle lint`); CI runs wrapper validation, static analysis, unit tests for Play debug/release and free release, and emulator tests.
-- Build flavors: debug variants have application ID suffix `.debug`; release packages use `de.danoeh.antennapod`; debug uses `de.danoeh.antennapod.debug`.
+- Build flavors/packages: debug variants have application ID suffix `.debug` (`de.danoeh.antennapod.debug`); with `-PopinionatedSuffix=true`, release builds add application ID suffix `.opinionated` (`de.danoeh.antennapod.opinionated`) and a matching provider authority, so they install alongside official `de.danoeh.antennapod`. Plain release builds use `de.danoeh.antennapod`.
 
 ## 5. Fork-specific implementation details
 
@@ -118,7 +118,7 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
 ### 5.3 Device data migration scripts (`scripts/`)
 
 - `transfer_debug_to_release.py` (new, manual, rooted device):
-  - Requires both packages installed (`de.danoeh.antennapod.debug` source, `de.danoeh.antennapod` target).
+  - Requires both packages installed (`de.danoeh.antennapod.debug` source, `de.danoeh.antennapod.opinionated` target).
   - Force-stops both apps, pulls the debug SQLite DB (with journal/wal/shm recovery and integrity/version check), preferences, and file tree stats.
   - Rewrites all database/preferences paths from the debug package to the release package (`/storage/emulated/0/Android/data/...`, `/data/user/0/...`, `/data/data/...`), renames the default preferences file.
   - Copies debug `files/` (media + cache, ~11 GB in the current phone data) to release via on-device `cp -a` and fixes ownership; copies database/preferences onto the release app; restarts the release app.
@@ -137,13 +137,13 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
   - `logcat`, `crash`, `status`, `pair`, `connect`, `disconnect`, `enable-tcpip`
   - Cache directory: `~/.cache/antennapod-adb`.
   - Debug APK path: `app/build/outputs/apk/play/debug/app-play-debug.apk`; release: `app/build/outputs/apk/play/release/app-play-release.apk`.
-  - `ALLOW_UNINSTALL=1` allows uninstalling a conflicting package before install (release uninstall wipes release data only; debug data is untouched).
-- Opinionated versioning: with `-PopinionatedSuffix=true`, the app versionName is `<upstream version>-opinionated.<build>`. The release workflow passes the GitHub Actions run number (`-PopinionatedVersion=${GITHUB_RUN_NUMBER}`); local builds fall back to `git rev-list --count HEAD`.
+  - `ALLOW_UNINSTALL=1` allows uninstalling a conflicting package before install (release uninstall wipes only `de.danoeh.antennapod.opinionated` data; official `de.danoeh.antennapod` and debug data are untouched).
+- Opinionated versioning: `opinionated-version.txt` holds our own semantic version (starts `1.0.0`). With `-PopinionatedSuffix=true`, versionName is `<our semver>+upstream.<upstream version>`, e.g. `1.0.1+upstream.3.13.0-beta4`. The release workflow increments the patch version, commits the bump back to `opinionated` with `[skip ci]`, and then builds that version.
 - `scripts/build-opinionated.sh` delegates to `adb-wireless.sh pipeline-debug`.
 - `scripts/build-opinionated-release.sh` builds `:app:assembleRelease` signed with local keystore.
 - `scripts/generate-keystore.sh` creates `release-keystore.jks` if missing (idempotent; set `FORCE=1` to overwrite). Defaults: alias `opinionated`, store/key password `android` (local dev only).
 - `scripts/sync-release-secrets.sh` uploads base64 keystore and passwords/alias to GitHub secrets via `gh`.
-- `.github/workflows/release-opinionated.yml` runs on pushes to `opinionated` and manual dispatch: checks secrets, decodes keystore, builds signed release APKs with `-PopinionatedSuffix=true`, creates/updates GitHub release `opinionated-<run_number>` with both free/play APKs.
+- `.github/workflows/release-opinionated.yml` runs on pushes to `opinionated` and manual dispatch: bumps `opinionated-version.txt` and pushes the bump commit, checks secrets, decodes keystore, builds signed release APKs with `-PopinionatedSuffix=true`, and creates/updates GitHub release `opinionated-v<semver>` with both free/play APKs.
 - Release signing Gradle properties: `releaseStoreFile`, `releaseStorePassword`, `releaseKeyAlias`, `releaseKeyPassword` (in `app/build.gradle` `signingConfigs.releaseConfig`).
 
 ## 6. Architectural decisions and trade-offs considered

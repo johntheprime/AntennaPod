@@ -11,8 +11,8 @@ This is a fork of the [original AntennaPod repository](https://github.com/Antenn
   - `scripts/transfer_downloads_to_debug.py` - transfer downloaded episodes from release to debug
   - `scripts/add_downloaded_episodes_to_queue.py` - append downloaded episodes missing from the queue
 - **Local wireless ADB build/test/install pipeline**: `scripts/adb-wireless.sh` connects over Wi-Fi, runs unit tests, builds, installs, and launches the app. Use `pipeline-debug` / `pipeline-release`, `install-debug` / `install-release`, `logcat`, and `crash`.
-- **Suffixed local builds**: `-PopinionatedSuffix=true` changes the app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug` and appends `-opinionated.<build>` to the upstream versionName (CI run number, or local git commit count).
-- **Signed GitHub releases**: pushes to `opinionated` build signed free/play release APKs via `.github/workflows/release-opinionated.yml`.
+- **Suffixed local builds and independent versioning**: `-PopinionatedSuffix=true` changes the app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug`, installs the release as `de.danoeh.antennapod.opinionated` alongside official AntennaPod, and uses versionName `<opinionated semver>+upstream.<upstream version>`.
+- **Signed GitHub releases**: pushes to `opinionated` build signed free/play release APKs via `.github/workflows/release-opinionated.yml`; CI auto-bumps the patch version in `opinionated-version.txt` and publishes `opinionated-v<semver>`.
 - **Detailed development guide**: [English](docs/opinionated-architecture-en.md) / [中文](docs/opinionated-architecture-zh.md).
 
 ## Local Development Quick Start

@@ -19,8 +19,8 @@ Local build, test, install pipeline (wireless ADB):
 - `scripts/adb-wireless.sh` discovers and connects to the phone over Wi-Fi and is the standard local pipeline entry point for this project.
 - First-time pairing: `./scripts/adb-wireless.sh pair <pairing-ip:port> <6-digit-code>`, then `./scripts/adb-wireless.sh connect [IP[:PORT]]`.
 - Full debug pipeline (connect, unit tests, build with `AntennaPod Opinionated Debug` name, install, launch): `./scripts/adb-wireless.sh pipeline-debug`.
-- Debug app package: `de.danoeh.antennapod.debug`; release app package: `de.danoeh.antennapod`.
-- Build debug with suffix: `-PopinionatedSuffix=true` (sets app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug` and versionName to `<upstream>-opinionated.<build>`; CI uses the GitHub Actions run number via `-PopinionatedVersion`, local builds use `git rev-list --count HEAD`).
+- Debug app package: `de.danoeh.antennapod.debug`; opinionated release app package: `de.danoeh.antennapod.opinionated` (installs alongside official `de.danoeh.antennapod`).
+- Build debug with suffix: `-PopinionatedSuffix=true` (sets app name to `AntennaPod Opinionated` / `AntennaPod Opinionated Debug`, adds the `.opinionated` release application ID and provider authority, and sets versionName to `<opinionated semver>+upstream.<upstream version>` from `opinionated-version.txt`).
 - Local release build: `./scripts/build-opinionated-release.sh`. Release install: `ALLOW_UNINSTALL=1 ./scripts/adb-wireless.sh pipeline-release` if the release package has a conflicting signature/version (this uninstalls only the release package; debug app data is unaffected).
 - Unless otherwise specified, install the release build on the locally connected phone (`./scripts/adb-wireless.sh install-release`, adding `ALLOW_UNINSTALL=1` when the release package has a conflicting signature/version).
 - `scripts/build-opinionated.sh` delegates to the wireless debug pipeline.
@@ -31,11 +31,12 @@ Release signing and GitHub release:
 - Build/sign env vars: `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (local defaults: `release-keystore.jks`, `android`, `opinionated`, `android`).
 - Sync local keystore credentials to GitHub secrets with `scripts/sync-release-secrets.sh`.
 - GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
-- `.github/workflows/release-opinionated.yml` builds signed free/play release APKs on pushes to `opinionated` (or manual dispatch) and publishes them as a GitHub release.
+- Opinionated semantic version lives in `opinionated-version.txt`; the release workflow bumps the patch version, commits the bump back to `opinionated` with `[skip ci]`, and builds APKs with versionName `<semver>+upstream.<upstream version>`.
+- `.github/workflows/release-opinionated.yml` builds signed free/play release APKs on pushes to `opinionated` (or manual dispatch) and publishes them as GitHub release `opinionated-v<semver>`.
 
 Device data transfer scripts (run manually, device must be rooted):
-- `scripts/transfer_debug_to_release.py`: copies debug app DB, prefs, downloaded media and cache to the release app, rewrites paths, never deletes/clears debug data, backs up both sides locally. Supports `--dry-run`.
-- `scripts/transfer_downloads_to_debug.py`: copies downloaded episodes from release to debug (preserves debug data).
+- `scripts/transfer_debug_to_release.py`: copies debug app DB, prefs, downloaded media and cache to the opinionated release app (`de.danoeh.antennapod.opinionated`), rewrites paths, never deletes/clears debug data, backs up both sides locally. Supports `--dry-run`.
+- `scripts/transfer_downloads_to_debug.py`: copies downloaded episodes from the opinionated release app to debug (preserves debug data).
 - `scripts/add_downloaded_episodes_to_queue.py`: appends downloaded episodes missing from the queue.
 - Custom features currently include auto-play on launch, Xiaoyuzhou/Ximalaya URL subscription support, and the scripts above. See `docs/opinionated-architecture-en.md` and `docs/opinionated-architecture-zh.md` for architecture and implementation notes.
 

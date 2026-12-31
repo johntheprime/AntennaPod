@@ -86,7 +86,7 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
 - 跨组件状态更新用 EventBus，持久化用 `DBWriter`，可延迟后台任务用 WorkManager，异步用 RxJava/Executor。
 - 用户可见文案只加到英文 `ui/i18n/src/main/res/values/strings.xml`，不要修改 `values-*` 翻译文件。
 - Checkstyle/SpotBugs/Lint 已配置（`./gradlew checkstyle lint`）；CI 包含 wrapper 校验、静态分析、Play debug/release 与 free release 单元测试、模拟器测试。
-- 风味/包名：debug 的 applicationId 加 `.debug` 后缀，debug 包名 `de.danoeh.antennapod.debug`，release 包名 `de.danoeh.antennapod`。
+- 风味/包名：debug 的 applicationId 加 `.debug` 后缀（`de.danoeh.antennapod.debug`）；启用 `-PopinionatedSuffix=true` 时 release 加 `.opinionated` 后缀（`de.danoeh.antennapod.opinionated`）并使用独立 provider authority，可与官方 `de.danoeh.antennapod` 同时安装；未启用该属性的 release 仍为 `de.danoeh.antennapod`。
 
 ## 5. Fork 自定义功能实现细节
 
@@ -115,7 +115,7 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
 ### 5.3 设备数据迁移脚本（`scripts/`）
 
 - `transfer_debug_to_release.py`（新增，手动执行，需要 root）：
-  - 要求两个包都已安装：源 `de.danoeh.antennapod.debug`，目标 `de.danoeh.antennapod`。
+  - 要求两个包都已安装：源 `de.danoeh.antennapod.debug`，目标 `de.danoeh.antennapod.opinionated`。
   - 先强制停止两个应用，拉取 debug SQLite 主库（含 journal/wal/shm 恢复与完整性/版本校验）、偏好文件和文件统计。
   - 将数据库/偏好中所有 debug 包路径改写为 release 包路径（`/storage/emulated/0/Android/data/...`、`/data/user/0/...`、`/data/data/...`），并重命名默认偏好文件。
   - 在设备上通过 `cp -a` 复制 debug `files/`（媒体+缓存，当前手机约 11GB）到 release 并修正属主；推送改写后的数据库和偏好到 release；重启 release 应用。
@@ -134,13 +134,13 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
   - `logcat`、`crash`、`status`、`pair`、`connect`、`disconnect`、`enable-tcpip`
   - 缓存目录：`~/.cache/antennapod-adb`。
   - Debug APK：`app/build/outputs/apk/play/debug/app-play-debug.apk`；Release APK：`app/build/outputs/apk/play/release/app-play-release.apk`。
-  - `ALLOW_UNINSTALL=1` 可在签名/版本冲突时先卸载冲突包（只丢 release 包数据，不影响 debug 数据）。
-- Opinionated 版本号：启用 `-PopinionatedSuffix=true` 时，versionName 为 `<上游版本>-opinionated.<构建号>`。发布工作流传入 GitHub Actions run number（`-PopinionatedVersion=${GITHUB_RUN_NUMBER}`）；本地构建默认使用 `git rev-list --count HEAD`。
+  - `ALLOW_UNINSTALL=1` 可在签名/版本冲突时先卸载冲突包（只丢 `de.danoeh.antennapod.opinionated` 数据，不影响官方 `de.danoeh.antennapod` 与 debug 数据）。
+- Opinionated 版本号：`opinionated-version.txt` 保存我们自己的语义化版本（初始 `1.0.0`）。启用 `-PopinionatedSuffix=true` 时，versionName 为 `<我们的 semver>+upstream.<上游版本>`，例如 `1.0.1+upstream.3.13.0-beta4`。发布工作流自动把 patch 加一，并以 `[skip ci]` 提交回 `opinionated`，然后按该版本构建。
 - `scripts/build-opinionated.sh` 委托给 `adb-wireless.sh pipeline-debug`。
 - `scripts/build-opinionated-release.sh` 使用本地 keystore 构建 `:app:assembleRelease`。
 - `scripts/generate-keystore.sh` 在缺失时生成 `release-keystore.jks`（幂等，`FORCE=1` 可覆盖重生成）；默认别名 `opinionated`，密码 `android`（仅本地开发方便，可用环境变量覆盖）。
 - `scripts/sync-release-secrets.sh` 通过 `gh` 把 keystore base64、密码和别名写入 GitHub Secrets。
-- `.github/workflows/release-opinionated.yml` 在推送到 `opinionated` 或手动触发时：校验 secrets、解码 keystore、以 `-PopinionatedSuffix=true` 构建已签名 free/play release APK，并创建/更新 GitHub Release `opinionated-<run_number>`。
+- `.github/workflows/release-opinionated.yml` 在推送到 `opinionated` 或手动触发时：自动递增 `opinionated-version.txt` 并推送版本提交、校验 secrets、解码 keystore、以 `-PopinionatedSuffix=true` 构建已签名 free/play release APK，并创建/更新 GitHub Release `opinionated-v<semver>`。
 - Release 签名 Gradle 属性：`releaseStoreFile`、`releaseStorePassword`、`releaseKeyAlias`、`releaseKeyPassword`（见 `app/build.gradle` 的 `signingConfigs.releaseConfig`）。
 
 ## 6. 架构/实现取舍说明
