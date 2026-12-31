@@ -15,6 +15,7 @@ This is an unofficial fork of the [original AntennaPod repository](https://githu
 - **Signed GitHub releases**: pushes to `opinionated` build signed free/play release APKs via `.github/workflows/release-opinionated.yml`; CI auto-bumps the patch version in `opinionated-version.txt` and publishes `opinionated-v<semver>`.
 - **Spin-off settings screens**: About and Report bug link to this fork instead of the upstream project, and the unofficial-package GPL warning is removed.
 - **Detailed development guide**: [English](docs/opinionated-architecture-en.md) / [中文](docs/opinionated-architecture-zh.md).
+- **Fork module architecture analysis**: [docs/opinionated-module-analysis.md](docs/opinionated-module-analysis.md).
 
 ## Local Development Quick Start
 

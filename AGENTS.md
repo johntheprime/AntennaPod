@@ -16,6 +16,7 @@ Minimal upstream integration:
 - Avoid renaming or deleting upstream files/classes unless unavoidable.
 - Keep GPL-3.0 compliance: keep `LICENSE` and `NOTICE`, publish corresponding source (public repo and release tags), point About/Report bug to our fork, and do not restore upstream's unofficial-package warning in `MainPreferencesFragment`.
 - Upstream syncs must preserve all fork-owned files and intentional modifications. Before committing an upstream merge, run the divergence checklist in `docs/opinionated-upstream-sync.md`. Never resolve conflicts for those files with `--ours`/`--theirs`; re-apply the documented fork changes.
+- Planned target architecture for fork features is a root-level `:opinionated` Android library module (`docs/opinionated-module-analysis.md`); keep new feature logic in the pack where possible and minimize upstream seams.
 
 Local build, test, install pipeline (wireless ADB):
 - `scripts/adb-wireless.sh` discovers and connects to the phone over Wi-Fi and is the standard local pipeline entry point for this project.
