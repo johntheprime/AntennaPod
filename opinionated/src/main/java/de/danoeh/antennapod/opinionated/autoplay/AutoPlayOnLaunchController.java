@@ -99,6 +99,13 @@ public final class AutoPlayOnLaunchController {
         if (!shouldAutoPlay) {
             return;
         }
+        AutoPlayVolumeRule rule = AutoPlayPreferences.getMatchingVolumeRule(context);
+        if (rule != null && rule.isSuppressPlayback()) {
+            return;
+        }
+        float autoPlayVolume = rule != null
+                ? rule.getVolumePercent() / 100f
+                : AutoPlayPreferences.getAutoPlayVolume(context);
         bindToPlaybackService(context, controller -> {
             if (controller.isPlaying()) {
                 return;
@@ -106,7 +113,7 @@ public final class AutoPlayOnLaunchController {
             AudioManager audioManager = context.getSystemService(AudioManager.class);
             if (!audioManager.isVolumeFixed()) {
                 int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                int targetVolume = Math.round(maxVolume * AutoPlayPreferences.getAutoPlayVolume(context));
+                int targetVolume = Math.round(maxVolume * autoPlayVolume);
                 if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) != targetVolume) {
                     audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0);
                 }

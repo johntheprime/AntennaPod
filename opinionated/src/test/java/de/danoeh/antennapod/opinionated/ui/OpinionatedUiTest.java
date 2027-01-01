@@ -23,6 +23,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import de.danoeh.antennapod.opinionated.R;
 import de.danoeh.antennapod.opinionated.autoplay.AutoPlayPreferences;
+import de.danoeh.antennapod.opinionated.autoplay.AutoPlayVolumeRule;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
 import de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference;
@@ -81,7 +82,7 @@ public class OpinionatedUiTest {
         assertEquals(5, screen.getPreferenceCount());
         PreferenceCategory category = (PreferenceCategory) screen.getPreference(1);
         assertEquals(fragment.getString(R.string.opinionated_pref_app_start_category), category.getTitle());
-        assertEquals(2, category.getPreferenceCount());
+        assertEquals(3, category.getPreferenceCount());
 
         SwitchPreferenceCompat autoPlay = (SwitchPreferenceCompat) category.getPreference(0);
         assertEquals(AutoPlayPreferences.PREF_AUTO_PLAY_ON_LAUNCH, autoPlay.getKey());
@@ -96,6 +97,27 @@ public class OpinionatedUiTest {
         assertEquals(Arrays.asList("25%", "50%", "75%", "100%"), Arrays.asList(volume.getEntries()));
         assertEquals(Arrays.asList("25", "50", "75", "100"), Arrays.asList(volume.getEntryValues()));
         assertEquals("Adjusts the volume for automatic playback: 50%", volume.getSummary().toString());
+
+        Preference schedule = category.getPreference(2);
+        assertEquals("prefAutoPlayVolumeSchedule", schedule.getKey());
+        assertEquals(AutoPlayPreferences.PREF_AUTO_PLAY_ON_LAUNCH, schedule.getDependency());
+        assertEquals(fragment.getString(R.string.opinionated_pref_auto_play_volume_schedule_title),
+                schedule.getTitle());
+        assertEquals(fragment.getString(R.string.opinionated_pref_auto_play_volume_schedule_none),
+                schedule.getSummary());
+    }
+
+    @Test
+    public void playbackPreferencesSummarizeVolumeRules() {
+        AutoPlayPreferences.saveVolumeRules(RuntimeEnvironment.getApplication(), Arrays.asList(
+                new AutoPlayVolumeRule(22 * 60, 7 * 60, AutoPlayVolumeRule.SUPPRESS),
+                new AutoPlayVolumeRule(7 * 60, 22 * 60, 37)));
+        PlaybackTestFragment fragment = new PlaybackTestFragment();
+        launch(fragment);
+
+        PreferenceCategory category = (PreferenceCategory) fragment.getPreferenceScreen().getPreference(1);
+        Preference schedule = category.getPreference(2);
+        assertEquals("22:00–07:00: Do not play\n07:00–22:00: 37%", schedule.getSummary().toString());
     }
 
     @Test
