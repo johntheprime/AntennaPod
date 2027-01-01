@@ -7,6 +7,7 @@ import java.util.List;
 
 public class PodcastSearcherRegistry {
     private static List<SearcherInfo> searchProviders;
+    private static final List<SearcherInfo> EXTRA_SEARCH_PROVIDERS = new ArrayList<>();
 
     private PodcastSearcherRegistry() {
     }
@@ -18,10 +19,14 @@ public class PodcastSearcherRegistry {
             searchProviders.add(new SearcherInfo(new FyydPodcastSearcher(), 0.0f));
             searchProviders.add(new SearcherInfo(new ItunesPodcastSearcher(), 1.0f));
             searchProviders.add(new SearcherInfo(new PodcastIndexPodcastSearcher(), 1.0f));
-            searchProviders.add(new SearcherInfo(new XiaoyuzhouPodcastSearcher(), 0.0f));
-            searchProviders.add(new SearcherInfo(new XimalayaPodcastSearcher(), 0.0f));
+            searchProviders.addAll(EXTRA_SEARCH_PROVIDERS);
         }
         return searchProviders;
+    }
+
+    public static synchronized void addSearchProvider(PodcastSearcher searcher, float weight) {
+        EXTRA_SEARCH_PROVIDERS.add(new SearcherInfo(searcher, weight));
+        searchProviders = null;
     }
 
     public static Single<String> lookupUrl(String url) {

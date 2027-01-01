@@ -7,6 +7,7 @@ import de.danoeh.antennapod.model.download.ProxyConfig;
 import de.danoeh.antennapod.net.ssl.SslClientSetup;
 import okhttp3.Cache;
 import okhttp3.Credentials;
+import okhttp3.Interceptor;
 import okhttp3.JavaNetCookieJar;
 import okhttp3.OkHttpClient;
 import java.io.File;
@@ -15,6 +16,8 @@ import java.net.CookiePolicy;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.net.SocketAddress;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -29,6 +32,7 @@ public class AntennapodHttpClient {
     private static ProxyConfig proxyConfig;
 
     private static volatile OkHttpClient httpClient = null;
+    private static final List<Interceptor> EXTRA_INTERCEPTORS = new ArrayList<>();
 
     private AntennapodHttpClient() {
 
@@ -48,6 +52,13 @@ public class AntennapodHttpClient {
         httpClient = newBuilder().build();
     }
 
+    public static synchronized void addInterceptor(Interceptor interceptor) {
+        EXTRA_INTERCEPTORS.add(interceptor);
+        if (httpClient != null) {
+            httpClient = newBuilder().build();
+        }
+    }
+
     /**
      * Creates a new HTTP client.  Most users should just use
      * getHttpClient() to get the standard AntennaPod client,
@@ -64,8 +75,7 @@ public class AntennapodHttpClient {
         OkHttpClient.Builder builder = new OkHttpClient.Builder();
         builder.interceptors().add(new BasicAuthorizationInterceptor());
         builder.interceptors().add(new UserAgentInterceptor());
-        builder.interceptors().add(new XiaoyuzhouFeedInterceptor());
-        builder.interceptors().add(new XimalayaFeedInterceptor());
+        builder.interceptors().addAll(EXTRA_INTERCEPTORS);
 
         // set cookie handler
         CookieManager cm = new CookieManager();

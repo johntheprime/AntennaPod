@@ -66,7 +66,6 @@ public class BugReportFragment extends AnimatedFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setupContextMenu();
-        viewBinding.userMessageLabel.setText(R.string.report_bug_message_opinionated);
 
         viewModel.getState().observe(getViewLifecycleOwner(), uiState -> {
             refreshEnvironmentInfo(uiState.getEnvironmentInfo());
@@ -87,9 +86,10 @@ public class BugReportFragment extends AnimatedFragment {
                     break;
             }
         });
-        viewBinding.openForumButton.setVisibility(View.GONE);
+        viewBinding.openForumButton.setOnClickListener(v ->
+                IntentUtils.openInBrowser(requireContext(), "https://forum.antennapod.org/search"));
         viewBinding.openGithubButton.setOnClickListener(v ->
-                IntentUtils.openInBrowser(requireContext(), "https://github.com/johntheprime/AntennaPod/issues"));
+                IntentUtils.openInBrowser(requireContext(), "https://github.com/AntennaPod/AntennaPod/issues"));
         viewBinding.attribAppVersionLabel.setOnClickListener(v ->
                 ClipboardUtils.copyText((TextView) v, R.string.report_bug_attrib_app_version));
         viewBinding.attribAndroidVersionLabel.setOnClickListener(v ->

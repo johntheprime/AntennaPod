@@ -10,11 +10,6 @@
             android:icon="@drawable/ic_star"
             android:summary="1.7.2 (asd8qs)"/>
     <Preference
-            android:key="about_opinionated"
-            android:title="@string/opinionated_about_title"
-            android:icon="@drawable/ic_info"
-            android:summary="@string/opinionated_about_summary"/>
-    <Preference
             android:key="about_contributors"
             android:icon="@drawable/ic_contributors"
             android:summary="@string/contributors_summary"

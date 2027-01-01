@@ -1,5 +1,6 @@
-package de.danoeh.antennapod.net.common;
+package de.danoeh.antennapod.opinionated.feeds.xiaoyuzhou;
 
+import de.danoeh.antennapod.net.common.AntennapodHttpClient;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
 import okhttp3.Protocol;

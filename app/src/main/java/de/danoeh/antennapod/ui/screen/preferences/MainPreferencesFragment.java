@@ -9,12 +9,11 @@ import com.bytehamster.lib.preferencesearch.SearchPreference;
 
 import de.danoeh.antennapod.BuildConfig;
 import de.danoeh.antennapod.R;
+import de.danoeh.antennapod.opinionated.ui.OpinionatedUi;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.common.IntentUtils;
 import de.danoeh.antennapod.ui.preferences.screen.AnimatedPreferenceFragment;
 import de.danoeh.antennapod.ui.preferences.screen.ParentalControlDialog;
-import de.danoeh.antennapod.ui.preferences.screen.about.AboutFragment;
-import de.danoeh.antennapod.ui.preferences.screen.bugreport.BugReportFragment;
 
 
 public class MainPreferencesFragment extends AnimatedPreferenceFragment {
@@ -74,23 +73,26 @@ public class MainPreferencesFragment extends AnimatedPreferenceFragment {
         findPreference(PREF_ABOUT).setOnPreferenceClickListener(
                 preference -> {
                     getParentFragmentManager().beginTransaction()
-                            .replace(R.id.settingsContainer, new AboutFragment())
+                            .replace(R.id.settingsContainer, OpinionatedUi.createAboutFragment())
                             .addToBackStack(getString(R.string.about_pref)).commit();
                     return true;
                 }
         );
         findPreference(PREF_DOCUMENTATION).setOnPreferenceClickListener(preference -> {
-            IntentUtils.openInBrowser(getContext(), "https://github.com/johntheprime/AntennaPod#readme");
+            IntentUtils.openInBrowser(getContext(), "https://antennapod.org/documentation/");
             return true;
         });
-        findPreference(PREF_VIEW_FORUM).setVisible(false);
+        findPreference(PREF_VIEW_FORUM).setOnPreferenceClickListener(preference -> {
+            IntentUtils.openInBrowser(getContext(), "https://forum.antennapod.org/");
+            return true;
+        });
         findPreference(PREF_CONTRIBUTE).setOnPreferenceClickListener(preference -> {
-            IntentUtils.openInBrowser(getContext(), "https://github.com/johntheprime/AntennaPod");
+            IntentUtils.openInBrowser(getContext(), "https://antennapod.org/contribute/");
             return true;
         });
         findPreference(PREF_SEND_BUG_REPORT).setOnPreferenceClickListener(preference -> {
             getParentFragmentManager().beginTransaction()
-                    .replace(R.id.settingsContainer, new BugReportFragment())
+                    .replace(R.id.settingsContainer, OpinionatedUi.createBugReportFragment())
                     .addToBackStack(getString(R.string.report_bug_title)).commit();
             return true;
         });
@@ -103,6 +105,7 @@ public class MainPreferencesFragment extends AnimatedPreferenceFragment {
             }
             return true;
         });
+        OpinionatedUi.configureMainPreferences(this);
     }
 
     // show the 'parental controls' preference if we're on a 'child' device (family link) or if it's a debug build

@@ -1,6 +1,7 @@
-package de.danoeh.antennapod.net.discovery;
+package de.danoeh.antennapod.opinionated.feeds.ximalaya;
 
-import de.danoeh.antennapod.net.common.XimalayaFeedGenerator;
+import de.danoeh.antennapod.net.discovery.PodcastSearchResult;
+import de.danoeh.antennapod.net.discovery.PodcastSearcher;
 import io.reactivex.rxjava3.core.Single;
 
 import java.io.IOException;

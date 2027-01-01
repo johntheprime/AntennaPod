@@ -44,10 +44,6 @@ public class AboutFragment extends AnimatedPreferenceFragment {
             }
             return true;
         });
-        findPreference("about_opinionated").setOnPreferenceClickListener((preference) -> {
-            IntentUtils.openInBrowser(getContext(), "https://github.com/johntheprime/AntennaPod");
-            return true;
-        });
         findPreference("about_contributors").setOnPreferenceClickListener((preference) -> {
             getParentFragmentManager().beginTransaction()
                     .replace(R.id.settingsContainer, new ContributorsPagerFragment())

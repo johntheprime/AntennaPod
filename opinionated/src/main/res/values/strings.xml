@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="opinionated_pref_app_start_category">App start</string>
+    <string name="opinionated_pref_auto_play_on_launch_title">Play automatically on app start</string>
+    <string name="opinionated_pref_auto_play_on_launch_sum">Resumes the last episode when you open the app</string>
+    <string name="opinionated_pref_auto_play_volume_title">Volume on automatic start</string>
+    <string name="opinionated_pref_auto_play_volume_sum">Adjusts the volume for automatic playback: %s</string>
+    <string name="opinionated_pref_auto_play_volume_percent">%1$d%%</string>
+    <string name="opinionated_report_bug_message">This is the unofficial AntennaPod Opinionated fork. Please report issues on our GitHub page rather than to the AntennaPod team.</string>
+    <string name="opinionated_about_title">AntennaPod Opinionated (unofficial)</string>
+    <string name="opinionated_about_summary">GPL-3.0 modification of AntennaPod. Modified source: github.com/johntheprime/AntennaPod</string>
+    <string name="opinionated_add_podcast_by_website_url">Add podcast by website URL</string>
+    <string name="opinionated_website_address">Website address</string>
+</resources>

@@ -1,4 +1,4 @@
-package de.danoeh.antennapod.net.discovery;
+package de.danoeh.antennapod.opinionated.feeds.xiaoyuzhou;
 
 import org.junit.Test;
 

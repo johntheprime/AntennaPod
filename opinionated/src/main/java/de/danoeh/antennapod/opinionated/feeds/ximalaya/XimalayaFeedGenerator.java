@@ -1,4 +1,4 @@
-package de.danoeh.antennapod.net.common;
+package de.danoeh.antennapod.opinionated.feeds.ximalaya;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -20,11 +20,14 @@ public final class XimalayaFeedGenerator {
     private static final Pattern FEED_ID_PATTERN = Pattern.compile(
             "^https://www\\.ximalaya\\.com/album/(\\d+)/feed\\.xml$",
             Pattern.CASE_INSENSITIVE);
-    private static final ThreadLocal<SimpleDateFormat> DATE_FORMAT = ThreadLocal.withInitial(() -> {
-        SimpleDateFormat format = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
-        format.setTimeZone(TimeZone.getTimeZone("GMT"));
-        return format;
-    });
+    private static final ThreadLocal<SimpleDateFormat> DATE_FORMAT = new ThreadLocal<SimpleDateFormat>() {
+        @Override
+        protected SimpleDateFormat initialValue() {
+            SimpleDateFormat format = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
+            format.setTimeZone(TimeZone.getTimeZone("GMT"));
+            return format;
+        }
+    };
 
     public interface TrackJsonProvider {
         String getTrackJson(String trackId) throws IOException;

@@ -1,4 +1,4 @@
-package de.danoeh.antennapod.net.common;
+package de.danoeh.antennapod.opinionated.feeds.xiaoyuzhou;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -27,11 +27,14 @@ public final class XiaoyuzhouFeedGenerator {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern NEXT_DATA_PATTERN = Pattern.compile(
             "<script id=\"__NEXT_DATA__\"[^>]*>(.*?)</script>", Pattern.DOTALL);
-    private static final ThreadLocal<SimpleDateFormat> OUTPUT_DATE_FORMAT = ThreadLocal.withInitial(() -> {
-        SimpleDateFormat format = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
-        format.setTimeZone(TimeZone.getTimeZone("GMT"));
-        return format;
-    });
+    private static final ThreadLocal<SimpleDateFormat> OUTPUT_DATE_FORMAT = new ThreadLocal<SimpleDateFormat>() {
+        @Override
+        protected SimpleDateFormat initialValue() {
+            SimpleDateFormat format = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
+            format.setTimeZone(TimeZone.getTimeZone("GMT"));
+            return format;
+        }
+    };
 
     private XiaoyuzhouFeedGenerator() {
     }
@@ -116,10 +119,10 @@ public final class XiaoyuzhouFeedGenerator {
     public static String generateEpisodeFeed(String episodeId, String html) throws IOException, JSONException {
         JSONObject episode = getEpisodeFromPage(html);
 
-        String podcastId = episode.optString("pid", "");
+        final String podcastId = episode.optString("pid", "");
         JSONObject podcast = episode.optJSONObject("podcast");
-        String podcastTitle = podcast != null ? podcast.optString("title", "") : "";
-        String podcastAuthor = podcast != null ? podcast.optString("author", "") : "";
+        final String podcastTitle = podcast != null ? podcast.optString("title", "") : "";
+        final String podcastAuthor = podcast != null ? podcast.optString("author", "") : "";
         String podcastImage = "";
         if (podcast != null) {
             podcastImage = getImageUrl(podcast.optJSONObject("image"));
@@ -130,7 +133,8 @@ public final class XiaoyuzhouFeedGenerator {
         xml.append("<channel>\n");
         appendText(xml, "title", podcastTitle.isEmpty() ? episodeId : podcastTitle);
         appendText(xml, "link", getPodcastUrl(podcastId.isEmpty() ? episodeId : podcastId));
-        appendText(xml, "description", podcast != null ? podcast.optString("description", podcast.optString("brief", "")) : "");
+        appendText(xml, "description", podcast != null
+                ? podcast.optString("description", podcast.optString("brief", "")) : "");
         appendText(xml, "itunes:author", podcastAuthor);
         if (!podcastImage.isEmpty()) {
             appendImage(xml, podcastImage);

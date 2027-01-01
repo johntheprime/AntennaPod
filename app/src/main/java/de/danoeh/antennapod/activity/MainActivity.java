@@ -1,7 +1,5 @@
 package de.danoeh.antennapod.activity;
 
-import android.app.Activity;
-import android.app.Application;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -31,9 +29,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentContainerView;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
-import androidx.lifecycle.DefaultLifecycleObserver;
-import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 import com.bumptech.glide.Glide;
@@ -54,18 +49,13 @@ import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterfa
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.net.common.NetworkUtils;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
-import de.danoeh.antennapod.model.feed.FeedItem;
-import de.danoeh.antennapod.playback.base.MediaItemAdapter;
+import de.danoeh.antennapod.opinionated.OpinionatedBootstrap;
 import de.danoeh.antennapod.playback.cast.CastEnabledActivity;
 import de.danoeh.antennapod.playback.service.PlaybackController;
-import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.databasemaintenanceservice.DatabaseMaintenanceWorker;
 import de.danoeh.antennapod.storage.importexport.AutomaticDatabaseExportWorker;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Maybe;
-import io.reactivex.rxjava3.schedulers.Schedulers;
 import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.ui.common.NavigationToolbarActivity;
@@ -100,7 +90,6 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -128,50 +117,6 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     private int lastTheme = 0;
     private Insets systemBarInsets = Insets.NONE;
     private boolean openPlayerWhenVisible = false;
-    private static boolean processStopped = true;
-    private static boolean suppressForegroundAutoPlay = false;
-    private static int startedActivities = 0;
-    private static boolean lifecycleCallbackRegistered = false;
-    private static final Application.ActivityLifecycleCallbacks BACKGROUND_CALLBACK =
-            new Application.ActivityLifecycleCallbacks() {
-                @Override
-                public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
-                }
-
-                @Override
-                public void onActivityStarted(@NonNull Activity activity) {
-                    if (startedActivities++ == 0
-                            && !(activity instanceof MainActivity) && !(activity instanceof SplashActivity)) {
-                        processStopped = false;
-                    }
-                }
-
-                @Override
-                public void onActivityResumed(@NonNull Activity activity) {
-                }
-
-                @Override
-                public void onActivityPaused(@NonNull Activity activity) {
-                }
-
-                @Override
-                public void onActivityStopped(@NonNull Activity activity) {
-                    if (--startedActivities <= 0) {
-                        startedActivities = 0;
-                        if (activity.isChangingConfigurations()) {
-                            suppressForegroundAutoPlay = true;
-                        }
-                    }
-                }
-
-                @Override
-                public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
-                }
-
-                @Override
-                public void onActivityDestroyed(@NonNull Activity activity) {
-                }
-            };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -325,17 +270,6 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                     DownloadServiceInterface.get().setCurrentDownloads(updatedEpisodes);
                     EventBus.getDefault().postSticky(new EpisodeDownloadEvent(updatedEpisodes));
                 });
-
-        if (!lifecycleCallbackRegistered) {
-            lifecycleCallbackRegistered = true;
-            getApplication().registerActivityLifecycleCallbacks(BACKGROUND_CALLBACK);
-            ProcessLifecycleOwner.get().getLifecycle().addObserver(new DefaultLifecycleObserver() {
-                @Override
-                public void onStop(@NonNull LifecycleOwner owner) {
-                    processStopped = true;
-                }
-            });
-        }
     }
 
     @Override
@@ -606,7 +540,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     }
 
     private void restartActivity() {
-        suppressForegroundAutoPlay = true;
+        OpinionatedBootstrap.onMainActivityRestarting();
         finish();
         startActivity(new Intent(this, MainActivity.class));
     }
@@ -658,53 +592,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         new RatingDialogManager(this).showIfNeeded();
         getOnBackPressedDispatcher().addCallback(this, openDefaultPageBackPressedCallback);
         getOnBackPressedDispatcher().addCallback(this, bottomSheetBackPressedCallback);
-        boolean shouldAutoPlay = UserPreferences.isAutoPlayOnLaunch()
-                && processStopped && !suppressForegroundAutoPlay;
-        processStopped = false;
-        suppressForegroundAutoPlay = false;
-        if (shouldAutoPlay) {
-            PlaybackController.bindToMedia3Service(this, controller -> {
-                if (controller.isPlaying()) {
-                    return;
-                }
-                AudioManager audioManager = getSystemService(AudioManager.class);
-                if (!audioManager.isVolumeFixed()) {
-                    int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                    int targetVolume = Math.round(maxVolume * UserPreferences.getAutoPlayVolume());
-                    if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) != targetVolume) {
-                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0);
-                    }
-                }
-                if (controller.getCurrentMediaItem() != null) {
-                    controller.play();
-                    return;
-                }
-                long mediaId = PlaybackPreferences.getCurrentlyPlayingFeedMediaId();
-                if (mediaId != PlaybackPreferences.NO_MEDIA_PLAYING) {
-                    controller.setMediaItem(MediaItemAdapter.fromMediaIdStub(mediaId));
-                    controller.prepare();
-                    controller.play();
-                    return;
-                }
-                Maybe.fromCallable(() -> {
-                    List<FeedItem> queue = DBReader.getQueue();
-                    if (queue.isEmpty() || queue.get(0).getMedia() == null) {
-                        return PlaybackPreferences.NO_MEDIA_PLAYING;
-                    }
-                    return queue.get(0).getMedia().getId();
-                })
-                        .filter(id -> id != PlaybackPreferences.NO_MEDIA_PLAYING)
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe(id -> {
-                            if (!controller.isPlaying()) {
-                                controller.setMediaItem(MediaItemAdapter.fromMediaIdStub(id));
-                                controller.prepare();
-                                controller.play();
-                            }
-                        }, error -> Log.e(TAG, Log.getStackTraceString(error)));
-            });
-        }
+        OpinionatedBootstrap.onMainActivityStarted(this);
     }
 
     @Override

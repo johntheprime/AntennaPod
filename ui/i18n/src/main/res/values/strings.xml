@@ -510,12 +510,6 @@
     <string name="pref_pauseOnHeadsetDisconnect_title">Headphones or Bluetooth disconnect</string>
     <string name="pref_unpauseOnHeadsetReconnect_title">Headphones reconnect</string>
     <string name="pref_unpauseOnBluetoothReconnect_title">Bluetooth reconnect</string>
-    <string name="pref_app_start_category">App start</string>
-    <string name="pref_auto_play_on_launch_title">Play automatically on app start</string>
-    <string name="pref_auto_play_on_launch_sum">Resumes the last episode when you open the app</string>
-    <string name="pref_auto_play_volume_title">Volume on automatic start</string>
-    <string name="pref_auto_play_volume_sum">Adjusts the volume for automatic playback: %s</string>
-    <string name="pref_auto_play_volume_percent">%1$d%%</string>
     <string name="pref_stream_over_download_title">Prefer streaming</string>
     <string name="pref_stream_over_download_sum">Display stream button instead of download button in lists</string>
     <string name="pref_mobileUpdate_title">Mobile updates</string>
@@ -625,7 +619,6 @@
     <!-- Report bug -->
     <string name="report_bug_title">Report bug</string>
     <string name="report_bug_message">Sorry to hear something isn’t working. We’d love your help to improve AntennaPod. Please check our forum or GitHub to see if the issue has already been reported. If not, let us know and we’ll investigate.</string>
-    <string name="report_bug_message_opinionated">This is the unofficial AntennaPod Opinionated fork. Please report issues on our GitHub page rather than to the AntennaPod team.</string>
     <string name="report_bug_device_info_title">Device</string>
     <string name="report_bug_attrib_app_version">App version</string>
     <string name="report_bug_attrib_android_version">Android version</string>
@@ -640,8 +633,6 @@
     <!-- About screen -->
     <string name="about_pref">About</string>
     <string name="antennapod_version">AntennaPod version</string>
-    <string name="opinionated_about_title">AntennaPod Opinionated (unofficial)</string>
-    <string name="opinionated_about_summary">GPL-3.0 modification of AntennaPod. Modified source: github.com/johntheprime/AntennaPod</string>
     <string name="contributors">Contributors</string>
     <string name="contributors_summary">Everyone can help to make AntennaPod better - with code, translations or by helping users in our forum</string>
     <string name="developers">Developers</string>
@@ -899,8 +890,6 @@
     <string name="search_itunes_label">Search Apple Podcasts</string>
     <string name="search_podcastindex_label">Search Podcast Index</string>
     <string name="search_fyyd_label">Search fyyd</string>
-    <string name="add_podcast_by_website_url">Add podcast by website URL</string>
-    <string name="website_address">Website address</string>
     <string name="add_podcast_by_url">Add podcast by RSS address</string>
     <string name="rss_address">RSS address</string>
     <string name="rss_address_invalid">The RSS address you entered is not valid.</string>

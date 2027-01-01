@@ -1,4 +1,4 @@
-package de.danoeh.antennapod.net.common;
+package de.danoeh.antennapod.opinionated.feeds.xiaoyuzhou;
 
 import org.json.JSONException;
 import org.junit.Test;

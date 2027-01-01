@@ -43,6 +43,7 @@ import de.danoeh.antennapod.net.discovery.CombinedSearcher;
 import de.danoeh.antennapod.net.discovery.FyydPodcastSearcher;
 import de.danoeh.antennapod.net.discovery.ItunesPodcastSearcher;
 import de.danoeh.antennapod.net.discovery.PodcastIndexPodcastSearcher;
+import de.danoeh.antennapod.opinionated.ui.OpinionatedUi;
 import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
 import de.danoeh.antennapod.ui.common.Keyboard;
 import de.danoeh.antennapod.ui.discovery.OnlineSearchFragment;
@@ -98,6 +99,7 @@ public class AddFeedFragment extends Fragment {
                 -> activity.loadChildFragment(OnlineSearchFragment.newInstance(FyydPodcastSearcher.class)));
         viewBinding.searchPodcastIndexButton.setOnClickListener(v
                 -> activity.loadChildFragment(OnlineSearchFragment.newInstance(PodcastIndexPodcastSearcher.class)));
+        OpinionatedUi.addFeedActions(this, viewBinding.searchPodcastIndexButton);
 
         viewBinding.combinedFeedSearchEditText.setOnEditorActionListener((v, actionId, event) -> {
             performSearch();
@@ -106,8 +108,6 @@ public class AddFeedFragment extends Fragment {
 
         viewBinding.addViaUrlButton.setOnClickListener(v
                 -> showAddViaUrlDialog());
-        viewBinding.addWebsiteUrlButton.setOnClickListener(v
-                -> showAddViaUrlDialog(R.string.add_podcast_by_website_url, R.string.website_address));
 
         viewBinding.opmlImportButton.setOnClickListener(v -> {
             try {
@@ -147,14 +147,10 @@ public class AddFeedFragment extends Fragment {
     }
 
     private void showAddViaUrlDialog() {
-        showAddViaUrlDialog(R.string.add_podcast_by_url, R.string.rss_address);
-    }
-
-    private void showAddViaUrlDialog(int titleRes, int hintRes) {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getContext());
-        builder.setTitle(titleRes);
+        builder.setTitle(R.string.add_podcast_by_url);
         final EditTextDialogBinding dialogBinding = EditTextDialogBinding.inflate(getLayoutInflater());
-        dialogBinding.textInput.setHint(hintRes);
+        dialogBinding.textInput.setHint(R.string.rss_address);
         dialogBinding.textInput.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_URI);
         dialogBinding.textInput.addTextChangedListener(new TextWatcher() {

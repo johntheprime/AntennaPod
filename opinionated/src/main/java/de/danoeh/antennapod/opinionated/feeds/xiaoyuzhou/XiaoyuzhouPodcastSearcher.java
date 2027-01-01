@@ -1,7 +1,8 @@
-package de.danoeh.antennapod.net.discovery;
+package de.danoeh.antennapod.opinionated.feeds.xiaoyuzhou;
 
 import de.danoeh.antennapod.net.common.AntennapodHttpClient;
-import de.danoeh.antennapod.net.common.XiaoyuzhouFeedGenerator;
+import de.danoeh.antennapod.net.discovery.PodcastSearchResult;
+import de.danoeh.antennapod.net.discovery.PodcastSearcher;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
