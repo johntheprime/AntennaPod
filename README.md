@@ -4,7 +4,7 @@ This is an unofficial fork of the [original AntennaPod repository](https://githu
 
 ## Our Features
 
-- **Auto-play on launch**: optional playback start when the app opens, with volume control, queue wrap-around, and background/foreground detection.
+- **Auto-play on launch**: optional playback start when the app opens, with volume control, time-based volume rules (per-range volume, overnight/all-day ranges, optional "Do not play" suppression), queue wrap-around, and background/foreground detection.
 - **Xiaoyuzhou and Ximalaya URL subscriptions**: subscribe using podcast/episode website URLs in addition to RSS feeds.
 - **Data transfer and queue scripts**:
   - `scripts/transfer_debug_to_release.py` - copy all debug app data (database, preferences, media) to the release app without deleting debug data (supports `--dry-run`)

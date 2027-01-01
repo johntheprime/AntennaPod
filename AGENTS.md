@@ -41,7 +41,7 @@ Device data transfer scripts (run manually, device must be rooted):
 - `scripts/transfer_debug_to_release.py`: copies debug app DB, prefs, downloaded media and cache to the opinionated release app (`de.danoeh.antennapod.opinionated`), rewrites paths, never deletes/clears debug data, backs up both sides locally. Supports `--dry-run`.
 - `scripts/transfer_downloads_to_debug.py`: copies downloaded episodes from the opinionated release app to debug (preserves debug data).
 - `scripts/add_downloaded_episodes_to_queue.py`: appends downloaded episodes missing from the queue.
-- Custom features currently include auto-play on launch, Xiaoyuzhou/Ximalaya URL subscription support, and the scripts above. See `docs/opinionated-architecture-en.md` and `docs/opinionated-architecture-zh.md` for architecture and implementation notes.
+- Custom features currently include auto-play on launch (with time-based volume rules and suppression), Xiaoyuzhou/Ximalaya URL subscription support, and the scripts above. See `docs/opinionated-architecture-en.md` and `docs/opinionated-architecture-zh.md` for architecture and implementation notes.
 
 # Coding Style
 Never fix any warnings outside the code you wrote.

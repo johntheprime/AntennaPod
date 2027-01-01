@@ -27,6 +27,11 @@ Summary of the user-requested features and bug fixes made on this branch
   from leaked first-start flags`).
 - The Dec 8 lifecycle fix was accidentally dropped by a reset on Dec 13 and has
   been restored so the Dec 7 foreground auto-play fix works again.
+- Added flexible time-based volume rules: multiple arbitrary time ranges
+  (including overnight and all-day), any integer volume from `0%` to `100%` per
+  range, optional "Do not play" suppression, last-matching-rule precedence for
+  overlapping ranges, and fallback to the default auto-play volume outside all
+  ranges. Existing settings and behavior without rules are preserved.
 
 ## Xiaoyuzhou and Ximalaya URL subscriptions
 

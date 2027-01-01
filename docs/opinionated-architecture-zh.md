@@ -22,7 +22,7 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
   - `MainActivity` 承载抽屉/底部导航、Fragment 页面和迷你播放器底部弹层；页面在 `ui/screen/*`，操作按钮在 `actionbutton`。
   - 产品风味：`free` 和 `play`；`play` 增加 Chromecast 与 Wear OS 依赖，`free` 使用空实现存根。
   - `common.gradle`/`playFlavor.gradle` 提供共享配置与风味；`-PopinionatedSuffix=true` 会把 `app_name` 覆盖为 `AntennaPod Opinionated`（release）和 `AntennaPod Opinionated Debug`（debug）。
-- **`:opinionated`**：fork 功能包（Android 库，命名空间 `de.danoeh.antennapod.opinionated`）。包含 `OpinionatedBootstrap`、启动自动播放（`AutoPlayPreferences`、`AutoPlayOnLaunchController`、`OpinionatedPlaybackPreferences`）、小宇宙/喜马拉雅拦截器/生成器/搜索器及测试，以及 GPL 界面/添加订阅辅助类（`OpinionatedUi`、`OpinionatedAboutFragment`、`OpinionatedBugReportFragment`、`AddFeedWebsiteAction`）。上游模块永不依赖它；`:app` 依赖它并只调用一次 bootstrap。
+- **`:opinionated`**：fork 功能包（Android 库，命名空间 `de.danoeh.antennapod.opinionated`）。包含 `OpinionatedBootstrap`、启动自动播放（`AutoPlayPreferences`、`AutoPlayVolumeRule`、`AutoPlayOnLaunchController`、`OpinionatedPlaybackPreferences`、`AutoPlayVolumeScheduleDialogFragment`）、小宇宙/喜马拉雅拦截器/生成器/搜索器及测试，以及 GPL 界面/添加订阅辅助类（`OpinionatedUi`、`OpinionatedAboutFragment`、`OpinionatedBugReportFragment`、`AddFeedWebsiteAction`）。上游模块永不依赖它；`:app` 依赖它并只调用一次 bootstrap。
 - **`:model`**：纯数据模型（`Feed`、`FeedItem`、`FeedMedia`、`Chapter`、`Playable`），不依赖 Android，不含业务逻辑。
 - **`:event`**：GreenRobot EventBus 事件对象，用于跨组件通信（播放状态、下载进度、订阅刷新、睡眠定时等）。
 - **`:net:common`**：共享 OkHttp 客户端（`AntennapodHttpClient`）、User-Agent/认证/代理拦截器、网络工具，以及供 fork 包使用的通用 `addInterceptor(Interceptor)` 扩展接口。
@@ -95,12 +95,13 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
 
 ### 5.1 启动自动播放
 
-- **设置与存储（`:opinionated`）**：`AutoPlayPreferences` 读取默认 SharedPreferences 中已有的 `prefAutoPlayOnLaunch`（布尔，默认 `false`）和 `prefAutoPlayVolume`（百分比字符串，默认 `50`）键，保留用户原有设置。`PlaybackPreferencesFragment` 调用 `OpinionatedUi.addPlaybackPreferences(this)`，由 `OpinionatedPlaybackPreferences` 以代码方式添加 “App start” 分类、开关和依赖的音量列表（显示 25%/50%/75%/100%，值 25/50/75/100）。
+- **设置与存储（`:opinionated`）**：`AutoPlayPreferences` 读取默认 SharedPreferences 中已有的 `prefAutoPlayOnLaunch`（布尔，默认 `false`）和 `prefAutoPlayVolume`（百分比字符串，默认 `50`）键，保留用户原有设置。分时段规则以 JSON 数组保存在 `prefAutoPlayVolumeRules`，每项为 `{start, end, volume}`；`volume` 为 `0..100` 百分比或 `AutoPlayVolumeRule.SUPPRESS`（`-1`，“Do not play”）。规则支持任意区间、跨夜区间、起止相同表示全天、包含开始不包含结束；重叠时后匹配的规则优先，无匹配规则时回退到 `prefAutoPlayVolume`，未设置规则则保持原有行为。`PlaybackPreferencesFragment` 调用 `OpinionatedUi.addPlaybackPreferences(this)`，由 `OpinionatedPlaybackPreferences` 添加 “App start” 分类、开关、依赖的音量列表（显示 25%/50%/75%/100%，值 25/50/75/100）以及依赖自动播放开关的 “Time-based volume” 偏好项，后者汇总所有规则并通过 Fragment Result API 刷新，点击打开 `AutoPlayVolumeScheduleDialogFragment`。
+- **时段编辑器（`AutoPlayVolumeScheduleDialogFragment`）**：列出规则，使用 Material 对话框新增时段（开始/结束时间选择器和音量），通过 `MaterialTimePicker` 修改开始/结束时间，通过 Material `Slider` 修改 `0..100` 任意整数音量或打开 “Do not play” 开关，并可删除时段。
 - **启动/前后台判断（`AutoPlayOnLaunchController`）**：
   - `OpinionatedBootstrap.initialize(...)` 注册 `ProcessLifecycleOwner` 在进程退到后台时设置 `processStopped = true`，并一次性注册 `Application.ActivityLifecycleCallbacks` 区分真正前后台切换与应用内跳转/配置变化：启动非 Main/Splash Activity 会取消“从后台返回”标记；配置变化设置 `suppressForegroundAutoPlay`。
-  - `MainActivity` 在 `onStart()` 末尾调用 `OpinionatedBootstrap.onMainActivityStarted(this)`，在 `restartActivity()` 中调用 `OpinionatedBootstrap.onMainActivityRestarting()`；pack 的 `AutoPlayOnLaunchController` 直接通过 Media3 `MediaController` 绑定 `Media3PlaybackService`（不再依赖 `PlaybackController` 重载），按 `prefAutoPlayVolume` 设置系统媒体音量（尊重固定音量），并依次尝试恢复 MediaController 当前媒体 → `PlaybackPreferences.getCurrentlyPlayingFeedMediaId()` → 在 IO 线程查询队列第一条作为兜底。
+  - `MainActivity` 在 `onStart()` 末尾调用 `OpinionatedBootstrap.onMainActivityStarted(this)`，在 `restartActivity()` 中调用 `OpinionatedBootstrap.onMainActivityRestarting()`；pack 的 `AutoPlayOnLaunchController` 先解析当前匹配的时段规则，若规则为禁止播放则直接跳过，否则直接通过 Media3 `MediaController` 绑定 `Media3PlaybackService`（不再依赖 `PlaybackController` 重载），按匹配规则音量或默认 `prefAutoPlayVolume` 设置系统媒体音量（尊重固定音量），并依次尝试恢复 MediaController 当前媒体 → `PlaybackPreferences.getCurrentlyPlayingFeedMediaId()` → 在 IO 线程查询队列第一条作为兜底。
 - **队列续播（`QueueContinuationRegistry`）**：`OpinionatedBootstrap` 注册 provider，仅在 follow-queue 开启且上游没有下一集时返回队列第一条。`Media3PlaybackService.startNextInQueue` 保留上游 `PlayableUtils.updateDatabaseAfterPlayback(...)` 清理逻辑，仅在上游未找到下一集时调用该扩展点；否则按上游行为停止服务并清空播放状态。
-- **测试**：`AutoPlayPreferencesTest` 验证键、默认值与取值兼容性；`OpinionatedUiTest` 验证偏好分类/顺序、About/BugReport 的 fork 界面、主设置链接和添加订阅网站 URL 对话框。
+- **测试**：`AutoPlayPreferencesTest` 验证键、默认值与取值兼容性，规则持久化、时间匹配（跨夜、重叠、全天、禁止播放、畸形数据）及时间解析/格式化；`OpinionatedUiTest` 验证偏好分类/顺序与规则汇总、About/BugReport 的 fork 界面、主设置链接和添加订阅网站 URL 对话框。
 
 ### 5.2 小宇宙/喜马拉雅 URL 订阅
 
