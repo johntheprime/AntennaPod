@@ -34,7 +34,7 @@ Release signing and GitHub release:
 - Build/sign env vars: `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (local defaults: `release-keystore.jks`, `android`, `opinionated`, `android`).
 - Sync local keystore credentials to GitHub secrets with `scripts/sync-release-secrets.sh`.
 - GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
-- Opinionated semantic version lives in `opinionated-version.txt`; the release workflow bumps the patch version, commits the bump back to `opinionated` with `[skip ci]`, and builds APKs with versionName `<semver>+upstream.<upstream version>`.
+- Opinionated semantic version lives in `opinionated-version.txt`; bump the patch version every time code changes, even before a release. The release workflow bumps the patch version, commits the bump back to `opinionated` with `[skip ci]`, and builds APKs with versionName `<semver>+upstream.<upstream version>`.
 - `.github/workflows/release-opinionated.yml` builds signed free/play release APKs on pushes to `opinionated` (or manual dispatch) and publishes them as GitHub release `opinionated-v<semver>`.
 
 Device data transfer scripts (run manually, device must be rooted):
