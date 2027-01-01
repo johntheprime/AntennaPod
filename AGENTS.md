@@ -16,7 +16,7 @@ Minimal upstream integration:
 - Avoid renaming or deleting upstream files/classes unless unavoidable.
 - Keep GPL-3.0 compliance: keep `LICENSE` and `NOTICE`, publish corresponding source (public repo and release tags), point About/Report bug to our fork, and do not restore upstream's unofficial-package warning in `MainPreferencesFragment`.
 - Upstream syncs must preserve all fork-owned files and intentional modifications. Before committing an upstream merge, run the divergence checklist in `docs/opinionated-upstream-sync.md`. Never resolve conflicts for those files with `--ours`/`--theirs`; re-apply the documented fork changes.
-- Planned target architecture for fork features is a root-level `:opinionated` Android library module (`docs/opinionated-module-analysis.md`); keep new feature logic in the pack where possible and minimize upstream seams.
+- Fork features live in the root-level `:opinionated` Android library module (`docs/opinionated-module-analysis.md`); keep new feature logic in the pack and minimize upstream seams.
 
 Local build, test, install pipeline (wireless ADB):
 - `scripts/adb-wireless.sh` discovers and connects to the phone over Wi-Fi and is the standard local pipeline entry point for this project.
@@ -51,8 +51,8 @@ Never reorder or reorganize the code unless asked for by the user.
 Keep the diff of your changes to the absolute minimum: do not rename anything, no optimization, nothing.
 Just the bare instructions from the user.
 Do not add any comments to the code you write, but also do not remove comments that are already in the code.
-Whenever you add a user-visible string, add it to `:ui:i18n` so it can be translated. Do not start new strings files anywhere else.
-Only ever edit the English strings file at `ui/i18n/src/main/res/values/strings.xml`. Never modify translated strings files under `values-*/`.
+Put upstream/shared user-visible strings in `ui/i18n/src/main/res/values/strings.xml` and fork-only strings in `opinionated/src/main/res/values/strings.xml` with unique `opinionated_` names. Do not start other strings files.
+Only ever edit the English strings files; never modify translated strings files under `values-*/`.
 Never reference the full package name of classes directly in the code, use imports.
 
 # Running and Testing

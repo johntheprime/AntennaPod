@@ -1,6 +1,6 @@
 # Opinionated Module Analysis
 
-Status: design/exploration record; not implemented yet.
+Status: implemented. Fork features now live in the `:opinionated` Android library module; this document retains the design rationale and records the implemented seams.
 
 ## 1. Goal
 
@@ -39,7 +39,7 @@ As of this analysis, the fork has 21 modified upstream files (excluding `AGENTS.
 
 Fork-only files include Xiaoyuzhou/Ximalaya generators, interceptors, searchers and tests; documentation; release/build scripts; workflow; and `NOTICE`.
 
-## 4. Proposed module shape
+## 4. Module shape
 
 ```text
 :app
@@ -54,20 +54,26 @@ Fork-only files include Xiaoyuzhou/Ximalaya generators, interceptors, searchers 
   └── other existing modules as needed
 ```
 
-Proposed directory layout:
+Implemented directory layout:
 
 ```text
 opinionated/
   build.gradle                 # com.android.library, common.gradle + playFlavor.gradle
+  src/main/AndroidManifest.xml
   src/main/java/de/danoeh/antennapod/opinionated/
     OpinionatedBootstrap.java
-    autoplay/...
+    autoplay/AutoPlayOnLaunchController.java
+    autoplay/AutoPlayPreferences.java
     feeds/xiaoyuzhou/...
     feeds/ximalaya/...
-    discovery/...
-    ui/...
-  src/main/res/...             # fork-only layouts/preferences/strings if moved there
-  src/test/java/...
+    ui/AddFeedWebsiteAction.java
+    ui/OpinionatedAboutFragment.java
+    ui/OpinionatedBugReportFragment.java
+    ui/OpinionatedPlaybackPreferences.java
+    ui/OpinionatedUi.java
+  src/main/res/layout/opinionated_add_feed_website_url.xml
+  src/main/res/values/strings.xml
+  src/test/java/de/danoeh/antennapod/opinionated/...
 ```
 
 Namespace: `de.danoeh.antennapod.opinionated`.
@@ -83,7 +89,7 @@ Rules:
 
 ### 5.1 Xiaoyuzhou/Ximalaya URL support
 
-Moves directly into `:opinionated`:
+Moved directly into `:opinionated`:
 
 - `XiaoyuzhouFeedGenerator`, `XiaoyuzhouFeedInterceptor`
 - `XimalayaFeedGenerator`, `XimalayaFeedInterceptor`
@@ -91,47 +97,44 @@ Moves directly into `:opinionated`:
 - corresponding unit tests
 - any fork-only resources/strings
 
-Required generic upstream seams:
+Implemented generic upstream seams:
 
-- `AntennapodHttpClient`: add a generic extension/registration API for extra OkHttp interceptors; no fork class names in `net/common`.
-- `PodcastSearcherRegistry`: add a generic registration API for extra `PodcastSearcher` providers; no fork class names in `net/discovery`.
+- `AntennapodHttpClient.addInterceptor(Interceptor)`: registers extra OkHttp interceptors; no fork class names in `net/common`.
+- `PodcastSearcherRegistry.addSearchProvider(PodcastSearcher, float)`: registers extra `PodcastSearcher` providers; no fork class names in `net/discovery`.
 - `:opinionated` registers interceptors and searchers from `OpinionatedBootstrap.initialize()`.
-- `AddFeedFragment`: one hook asks the pack to add the website URL action; pack owns the button view and URL dialog flow. `addfeed.xml` and string changes can be removed from `:app`.
-
-This removes upstream diffs from `AntennapodHttpClient.java`, `PodcastSearcherRegistry.java`, `net/discovery/build.gradle`, `AddFeedFragment.java`, and `addfeed.xml`, keeping only generic APIs and one app hook.
+- `AddFeedFragment`: one hook calls `OpinionatedUi.addFeedActions(this, viewBinding.searchPodcastIndexButton)`; the pack owns the button view and URL dialog flow. `addfeed.xml` and `ui/i18n` strings are back to upstream.
 
 ### 5.2 Auto-play on launch
 
-Moves into `:opinionated`:
+Moved into `:opinionated`:
 
-- auto-play setting keys and preference access (can use the same default SharedPreferences keys to preserve existing user settings),
-- process foreground/background observer and per-activity lifecycle callback logic,
-- media controller binding/volume adjustment/resume/queue fallback behavior,
-- queue wrap-around policy if implemented through a playback extension point.
+- `AutoPlayPreferences`: uses the default SharedPreferences with existing keys `prefAutoPlayOnLaunch` and `prefAutoPlayVolume` (default `50`) to preserve user settings.
+- `AutoPlayOnLaunchController`: process foreground/background observer, per-activity lifecycle callbacks, and media controller binding/volume adjustment/resume/queue fallback behavior.
+- `OpinionatedPlaybackPreferences`: adds the auto-play switch and dependent volume list preference programmatically.
+- Queue wrap-around provider registered by `OpinionatedBootstrap`.
 
-Required seams:
+Implemented seams:
 
-- `PodcastApp` or `ClientConfigurator`: one call `OpinionatedBootstrap.initialize(this)`. Pack registers lifecycle callbacks and playback extensions. Pass `MainActivity`/`SplashActivity` class tokens from `:app` for foreground detection; pack cannot import app classes.
-- `MainActivity`: small hook in `onStart()` and `restartActivity()` for auto-play trigger/suppression.
-- `PlaybackPreferencesFragment`: one hook to let pack add its preference category and listeners programmatically; removes changes to `preferences_playback.xml`, `arrays.xml`, `UserPreferences.java`.
-- `Media3PlaybackService`: add a generic queue-continuation extension point (for example an interface in `:playback:base` with a default no-op), implemented and registered by the pack. Avoid a generic hook if upstream changes nearby make it too invasive; keep the small service diff if that is safer.
-- `PlaybackController`: module can bind to `Media3PlaybackService` itself (it depends on `playback:service`) or use a generic overload; upstream `PlaybackController.java` diff can be reverted.
+- `PodcastApp`: one call `OpinionatedBootstrap.initialize(this, MainActivity.class, SplashActivity.class)` before `ClientConfigurator.initialize(this)`. The pack registers lifecycle callbacks, HTTP/search providers, and the queue continuation provider; it receives activity class tokens from `:app` and does not import app classes.
+- `MainActivity`: hooks in `onStart()` (`OpinionatedBootstrap.onMainActivityStarted(this)`) and `restartActivity()` (`OpinionatedBootstrap.onMainActivityRestarting()`) for auto-play trigger/suppression.
+- `PlaybackPreferencesFragment`: one hook `OpinionatedUi.addPlaybackPreferences(this)`; changes to `preferences_playback.xml`, `arrays.xml`, and `UserPreferences.java` were removed.
+- `:playback:base` `QueueContinuationRegistry`: generic provider registry with no-op default.
+- `Media3PlaybackService`: after `PlayableUtils.updateDatabaseAfterPlayback(...)` and upstream next-item lookup, asks `QueueContinuationRegistry.getNextItem(item)` when there is no next item. Upstream cleanup is retained; follow-queue wrap-around policy lives in the pack provider.
+- `PlaybackController`: upstream file reverted; the pack binds directly to `Media3PlaybackService` with Media3's `MediaController` builder.
 
 ### 5.3 GPL compliance and spin-off UI
 
-Mostly movable:
+Moved to `:opinionated`:
 
-- `:opinionated` provides `OpinionatedAboutFragment extends AboutFragment` and adds the fork entry programmatically.
-- `:opinionated` provides `OpinionatedBugReportFragment extends BugReportFragment`, finds views by root-view IDs to set fork text, hide the forum button, and point GitHub to the fork.
-- `MainPreferencesFragment` opens the pack fragment classes instead of upstream `AboutFragment`/`BugReportFragment`; project documentation/contribute URLs and hidden forum entry are configured through a pack helper.
-- `preferences_about.xml` upstream change can be eliminated.
-- Fork strings can move to `:opinionated` resources.
+- `OpinionatedAboutFragment extends AboutFragment` adds the fork entry programmatically.
+- `OpinionatedBugReportFragment extends BugReportFragment` finds views by root-view IDs to set fork text, hide the forum button, and point GitHub to the fork.
+- `OpinionatedUi` provides `createAboutFragment()`, `createBugReportFragment()`, and `configureMainPreferences(fragment)`.
+- `MainPreferencesFragment` opens the pack fragments instead of upstream `AboutFragment`/`BugReportFragment`; project documentation/contribute URLs and the hidden forum entry are configured through the pack helper.
+- Fork-only strings moved to `opinionated/src/main/res/values/strings.xml` with `opinionated_` names; `ui/i18n` is back to upstream. `AGENTS.md` now states that upstream/shared strings live in `ui/i18n` and fork-only strings live in `:opinionated`.
 
 Upstream file that remains intentionally different:
 
-- `MainPreferencesFragment.java`: upstream's unofficial-package hash check and red GPL warning must be removed for the `.opinionated` package. Upstream itself asks spin-offs to remove those lines. Keep that removal; delegate the fork links/fragment choices to the pack helper.
-
-Open decision: if fork-only English strings move to `:opinionated/src/main/res/values/strings.xml`, update the `AGENTS.md` rule "all strings live in `ui/i18n`" to say upstream/shared strings live in `ui/i18n`, fork-only strings live in `:opinionated`. Otherwise keep those few strings in `ui/i18n` and accept one remaining upstream diff.
+- `MainPreferencesFragment.java`: upstream's unofficial-package hash check and red GPL warning must be removed for the `.opinionated` package. Upstream itself asks spin-offs to remove those lines. Keep that removal; delegate the fork links/fragment choices to `OpinionatedUi`.
 
 ### 5.4 Build, release, and repo tooling
 
@@ -155,16 +158,17 @@ Optional cleanup: extract the fork Gradle glue into `opinionated/app-integration
 | File | Minimal upstream change | Pack implementation |
 | --- | --- | --- |
 | `settings.gradle` | `include ':opinionated'` | Module definition |
-| `app/build.gradle` | Depend on `:opinionated`; apply fork Gradle glue | Gradle integration script |
+| `app/build.gradle` | Depend on `:opinionated`; apply fork Gradle glue | Gradle integration glue |
 | `common.gradle` | App label selection, or move to app glue | — |
-| `PodcastApp` / `ClientConfigurator` | One bootstrap call | Lifecycle registration, HTTP/search/playback providers |
-| `MainActivity` | Auto-play trigger/suppression hooks | Auto-play controller/observers |
-| `AddFeedFragment` | One hook to add website URL action | View + dialog behavior |
-| `PlaybackPreferencesFragment` | One hook to add preferences | Preference category, entries, listeners |
-| `MainPreferencesFragment` | Remove upstream unofficial-build warning; delegate fork links/fragments | Compliance helper, custom fragments |
-| `AntennapodHttpClient` | Generic interceptor registration API | Xiaoyuzhou/Ximalaya interceptors |
-| `PodcastSearcherRegistry` | Generic searcher registration API | Xiaoyuzhou/Ximalaya searchers |
-| `Media3PlaybackService` | Generic queue-continuation hook | Follow-queue wrap-around policy |
+| `PodcastApp` | One bootstrap call before `ClientConfigurator.initialize` | Lifecycle registration, HTTP/search/queue providers |
+| `MainActivity` | Auto-play trigger/suppression hooks | `OpinionatedBootstrap` delegating to auto-play controller |
+| `AddFeedFragment` | One hook to add website URL action | `OpinionatedUi.addFeedActions` + pack view/dialog |
+| `PlaybackPreferencesFragment` | One hook to add preferences | `OpinionatedPlaybackPreferences` category/entries/listeners |
+| `MainPreferencesFragment` | Remove upstream unofficial-build warning; delegate fork links/fragments | `OpinionatedUi` compliance helper and custom fragments |
+| `AntennapodHttpClient` | Generic `addInterceptor(Interceptor)` API | Xiaoyuzhou/Ximalaya interceptors |
+| `PodcastSearcherRegistry` | Generic `addSearchProvider(PodcastSearcher, float)` API | Xiaoyuzhou/Ximalaya searchers |
+| `playback:base/QueueContinuationRegistry` | New generic provider registry | Registers follow-queue wrap-around provider |
+| `Media3PlaybackService` | Generic queue-continuation hook after upstream lookup | Follow-queue wrap-around policy |
 
 ## 7. Alternatives considered
 
@@ -184,25 +188,25 @@ Optional cleanup: extract the fork Gradle glue into `opinionated/app-integration
 - **Subclassing upstream fragments can be brittle**: `AboutFragment` is straightforward; `BugReportFragment` relies on view IDs from upstream layouts. Mitigate with a sync checklist check and fallback to small upstream hook if upstream changes layout IDs.
 - **Generic hook creep**: keep upstream hooks generic and minimal; no fork names or fork logic in upstream modules. Document each seam in `docs/opinionated-upstream-sync.md`.
 - **Resource merging**: Android library resources merge into the app; use unique names and `de.danoeh.antennapod.opinionated` namespace. Verify `free` and `play` variants.
-- **Bootstrap timing**: `ClientConfigurator.initialize()` runs during `Application.onCreate()`, before HTTP/search use. Registering providers there is safe.
+- **Bootstrap timing**: `OpinionatedBootstrap.initialize(...)` runs in `PodcastApp.onCreate()` before `ClientConfigurator.initialize()`, before HTTP/search use. Registering providers there is safe.
 - **ProGuard/R8**: direct references from app/fragments/registrations are R8-safe; avoid reflection.
-- **Tests/quality**: new module applies `common.gradle` (Java 21, `-Werror`, checkstyle/spotbugs/lint) and `playFlavor.gradle`; move fork unit tests into `:opinionated`. Existing instrumentation test `AboutFragmentTest` may need updates when switching fragment classes.
-- **Strings rule conflict**: moving fork-only strings out of `ui/i18n` requires updating `AGENTS.md` and docs.
+- **Tests/quality**: the module applies `common.gradle` (Java 21, `-Werror`, checkstyle/spotbugs/lint) and `playFlavor.gradle`; fork unit tests live in `:opinionated`.
+- **Strings rule conflict**: resolved by moving fork-only strings into `:opinionated` and updating `AGENTS.md` and docs.
 - **GPL**: pack remains GPL-3.0; `NOTICE` and fork links stay; do not restore upstream's unofficial-package warning in `MainPreferencesFragment`.
 
-## 9. Suggested phased migration
+## 9. Migration steps completed
 
-1. Create `:opinionated` module and bootstrap; move Xiaoyuzhou/Ximalaya code/tests; add generic HTTP interceptor and searcher registration APIs; add AddFeed hook.
-2. Move auto-play logic/preferences/observer; revert `UserPreferences`, `PlaybackController`, and playback preference resource changes; add minimal playback hook if needed.
-3. Move compliance UI fragments/strings; reduce `ui/preferences` diffs; keep only the upstream-required warning removal in `MainPreferencesFragment`.
-4. Update `docs/opinionated-upstream-sync.md`, `AGENTS.md`, architecture docs, and release/CI checks for the new module.
-5. Run full build/tests and verify UI on emulator/device.
+1. Created `:opinionated` module and bootstrap; moved Xiaoyuzhou/Ximalaya code/tests; added generic HTTP interceptor and searcher registration APIs; added AddFeed hook.
+2. Moved auto-play logic/preferences/observer; reverted `UserPreferences`, `PlaybackController`, and playback preference resource changes; added the `QueueContinuationRegistry` playback seam.
+3. Moved compliance UI fragments/strings; reduced `ui/preferences` and `ui/i18n` diffs; kept only the upstream-required warning removal in `MainPreferencesFragment`.
+4. Updated `docs/opinionated-upstream-sync.md`, `AGENTS.md`, architecture docs, and release/CI checks for the new module.
+5. Added pack unit tests (`AutoPlayPreferencesTest`, `OpinionatedUiTest`) and verified build, tests, and static analysis.
 
 ## 10. Acceptance criteria
 
-- `:opinionated` builds and its tests pass.
-- No upstream module depends on `:opinionated`.
-- Fork features work with existing settings keys/data preserved.
-- Upstream diff for fork features is reduced to documented seams plus build/release glue.
-- `docs/opinionated-upstream-sync.md` records the new module seams.
-- Release APK package, label, provider authority, and versionName remain unchanged.
+- [x] `:opinionated` builds and its tests pass (`:opinionated:testPlayDebugUnitTest`).
+- [x] No upstream module depends on `:opinionated`.
+- [x] Fork features work with existing settings keys/data preserved (`AutoPlayPreferencesTest`).
+- [x] Upstream diff for fork features is reduced to documented seams plus build/release glue.
+- [x] `docs/opinionated-upstream-sync.md` records the new module seams.
+- [x] Release APK package, label, provider authority, and versionName remain unchanged (verified with `aapt2 dump badging`).
