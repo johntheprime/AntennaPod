@@ -1,0 +1,28 @@
+{
+  "1.0.0": [
+    "Initial Opinionated fork with auto-play on launch, Xiaoyuzhou and Ximalaya URL subscriptions, wireless ADB tooling, and signed release builds."
+  ],
+  "1.0.1": [
+    "Added independent Opinionated version names and the .opinionated package suffix so release builds install alongside official AntennaPod."
+  ],
+  "1.0.2": [
+    "Updated About and bug report screens for the Opinionated fork, removed the unofficial-build GPL warning, and added the GPL modification notice."
+  ],
+  "1.0.3": [
+    "Documented the upstream sync and fork divergence checklist."
+  ],
+  "1.0.4": [
+    "Documented the :opinionated module architecture."
+  ],
+  "1.0.5": [
+    "Added distinct launcher icons for Opinionated release and debug builds."
+  ],
+  "1.0.6": [
+    "Moved fork features into the :opinionated module.",
+    "Added flexible time-based auto-play volume rules with arbitrary ranges, custom volumes, and Do not play suppression."
+  ],
+  "1.0.7": [
+    "Added this What's new dialog, shown once after each update and available from About.",
+    "GitHub releases now use the same curated release notes as the in-app dialog."
+  ]
+}

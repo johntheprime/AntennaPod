@@ -11,7 +11,8 @@ Purpose: preserve opinionated fork changes when merging `upstream/develop` into 
 
 ## Fork-only paths (must never be removed or overwritten)
 
-- `opinionated/` (the fork Android library module: `build.gradle`, manifest, `OpinionatedBootstrap`, `autoplay/`, `feeds/`, `ui/`, resources, and tests)
+- `opinionated/` (the fork Android library module: `build.gradle`, manifest, `OpinionatedBootstrap`, `autoplay/`, `feeds/`, `ui/`, `assets/opinionated-release-notes.json`, resources, and tests)
+- `.agent/` (development skill index and skill files)
 - `.github/workflows/release-opinionated.yml`
 - `opinionated-version.txt`
 - `NOTICE`
@@ -41,8 +42,8 @@ Fork About/BugReport fragments, fork link configuration, and fork-only strings l
 | `app/build.gradle` | Read `opinionated-version.txt` via `opinionatedSemver`; with `-PopinionatedSuffix=true`, set release `applicationIdSuffix ".opinionated"`, provider authority `de.danoeh.antennapod.opinionated.provider`, and versionName `<semver>+upstream.<upstream version>`. Depend on `:opinionated`. |
 | `common.gradle` | With `-PopinionatedSuffix=true`, set app names `AntennaPod Opinionated` and `AntennaPod Opinionated Debug`. |
 | `ui/common/build.gradle` | With `-PopinionatedSuffix=true`, add `src/opinionatedRelease/res` to release (orange icon) and replace debug res dirs with `src/opinionatedDebug/res` (purple icon instead of upstream's debug ray icon). Keep main adaptive foreground/monochrome. |
-| `.github/workflows/release-opinionated.yml` | CI bumps patch in `opinionated-version.txt`, commits with `[skip ci]`, builds signed free/play release APKs with `-PopinionatedSuffix=true`, and publishes `opinionated-v<semver>`. |
-| `opinionated-version.txt` | Independent SemVer source of truth; CI auto-bumps the patch on release. |
+| `.github/workflows/release-opinionated.yml` | Validates current `opinionated-version.txt` and a non-empty matching entry in `opinionated/src/main/assets/opinionated-release-notes.json`, builds signed free/play release APKs with `-PopinionatedSuffix=true`, and publishes `opinionated-v<semver>` with the extracted notes. Does not bump or commit the version. |
+| `opinionated-version.txt` | Independent SemVer source of truth; bump the patch manually for every code change and add the matching release-notes entry. |
 | `.gitignore` | Ignore `release-keystore.jks`. |
 | `scripts/adb-wireless.sh` | Release package is `de.danoeh.antennapod.opinionated`; debug package remains `de.danoeh.antennapod.debug`. |
 | `scripts/transfer_debug_to_release.py`, `scripts/transfer_downloads_to_debug.py` | Transfer target package is `de.danoeh.antennapod.opinionated`. |
@@ -85,6 +86,8 @@ grep -n "opinionatedRelease\|opinionatedDebug" ui/common/build.gradle
 test -d ui/common/src/opinionatedRelease/res && test -d ui/common/src/opinionatedDebug/res
 grep -n "de.danoeh.antennapod.opinionated" scripts/adb-wireless.sh scripts/transfer_debug_to_release.py scripts/transfer_downloads_to_debug.py
 test -f opinionated/build.gradle && test -d opinionated/src/main/java/de/danoeh/antennapod/opinionated
+test -f opinionated/src/main/assets/opinionated-release-notes.json
+test -f .agent/README.md && test -d .agent/skills
 test -f NOTICE && test -f opinionated-version.txt && test -f .github/workflows/release-opinionated.yml
 ```
 
@@ -97,7 +100,7 @@ Expected results:
 - Fork-only strings remain in `opinionated/src/main/res/values/strings.xml` with `opinionated_` names.
 - `app/build.gradle` and `common.gradle` still handle `-PopinionatedSuffix=true`, `.opinionated`, and `opinionatedSemver`; `ui/common/build.gradle` still switches to the opinionated release/debug icon resources, and both resource directories still exist.
 - The three scripts still reference `de.danoeh.antennapod.opinionated`.
-- The `:opinionated` module, `NOTICE`, `opinionated-version.txt`, and the release workflow still exist.
+- The `:opinionated` module, release-notes asset, `.agent` skills, `NOTICE`, `opinionated-version.txt`, and the release workflow still exist, and the release workflow does not auto-bump the version.
 
 Then verify the merge builds and tests:
 

@@ -26,4 +26,9 @@
     <string name="opinionated_about_summary">GPL-3.0 modification of AntennaPod. Modified source: github.com/johntheprime/AntennaPod</string>
     <string name="opinionated_add_podcast_by_website_url">Add podcast by website URL</string>
     <string name="opinionated_website_address">Website address</string>
+    <string name="opinionated_whats_new_pref_title">What\'s new</string>
+    <string name="opinionated_whats_new_pref_summary">See what changed in version %s</string>
+    <string name="opinionated_whats_new_title">What\'s new in %s</string>
+    <string name="opinionated_whats_new_close">Close</string>
+    <string name="opinionated_whats_new_unavailable">Release notes are not available for this version.</string>
 </resources>

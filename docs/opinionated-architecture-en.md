@@ -11,6 +11,7 @@ Branch strategy:
 - Feature work happens on independent branches based on `opinionated`. Feature branches merge back into `opinionated`.
 - Upstream synchronization is a two-step flow: fast-forward `develop` from `upstream/develop` and push the mirror, then merge `upstream/develop` into `opinionated` with a merge commit. Conflicts are resolved immediately and the result must compile.
 - To minimize future merge conflicts: change upstream files only when necessary, do not reorder/reformat upstream code, keep custom behavior opt-in, and place fork-only documentation in new files (this file, `FEATURE_FIXES.md`, `FINDINGS.md`). `AGENTS.md` and `README.md` are intentional fork-specific edits.
+- Evolving development skills live under `.agent/` with the index at `.agent/README.md`; update affected skills when code, architecture, workflows, or scripts change.
 
 ## 2. Module architecture
 
@@ -22,7 +23,7 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
   - `MainActivity` hosts the main navigation (drawer/bottom navigation), fragments, and the mini player bottom sheet. Screens live under `ui/screen/*`; action buttons live under `actionbutton`.
   - Product flavors are `free` and `play`. `play` adds Chromecast and Wear OS dependencies; `free` uses no-op stubs.
   - `common.gradle` and `playFlavor.gradle` hold shared Android configuration and flavors. Our `-PopinionatedSuffix=true` property overrides `resValue app_name` to `AntennaPod Opinionated` (release) and `AntennaPod Opinionated Debug` (debug).
-- **`:opinionated`**: Fork feature pack (Android library, namespace `de.danoeh.antennapod.opinionated`). Contains `OpinionatedBootstrap`, auto-play (`AutoPlayPreferences`, `AutoPlayVolumeRule`, `AutoPlayOnLaunchController`, `OpinionatedPlaybackPreferences`, `AutoPlayVolumeScheduleDialogFragment`), Xiaoyuzhou/Ximalaya interceptors/generators/searchers and their tests, and fork UI/add-feed helpers (`OpinionatedUi`, `OpinionatedAboutFragment`, `OpinionatedBugReportFragment`, `AddFeedWebsiteAction`). Upstream modules never depend on it; `:app` depends on it and calls the bootstrap once.
+- **`:opinionated`**: Fork feature pack (Android library, namespace `de.danoeh.antennapod.opinionated`). Contains `OpinionatedBootstrap`, auto-play (`AutoPlayPreferences`, `AutoPlayVolumeRule`, `AutoPlayOnLaunchController`, `OpinionatedPlaybackPreferences`, `AutoPlayVolumeScheduleDialogFragment`), Xiaoyuzhou/Ximalaya interceptors/generators/searchers and their tests, What's new (`WhatsNew` and `assets/opinionated-release-notes.json`), and fork UI/add-feed helpers (`OpinionatedUi`, `OpinionatedAboutFragment`, `OpinionatedBugReportFragment`, `AddFeedWebsiteAction`). Upstream modules never depend on it; `:app` depends on it and calls the bootstrap once.
 - **`:model`**: Plain data objects such as `Feed`, `FeedItem`, `FeedMedia`, `Chapter`, `Playable`. No Android dependencies or business logic.
 - **`:event`**: GreenRobot EventBus event POJOs for cross-component communication (player status, download progress, feed updates, sleep timer, etc.).
 - **`:net:common`**: Shared OkHttp client (`AntennapodHttpClient`), user-agent/auth/proxy interceptors, network utilities, and a generic `addInterceptor(Interceptor)` extension API used by the fork pack.
@@ -86,6 +87,7 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
 - Java 21 toolchain; compiler runs with `-Xlint:all` plus `-Werror`, so new warnings can break the build.
 - Do not access databases on the UI thread: reads are caller-thread, writes go through `DBWriter`.
 - Use `EventBus` for cross-component updates, `DBWriter` for persistence, WorkManager for deferrable background jobs, and RxJava/executors for async work.
+- Read `.agent/README.md` and the relevant skill under `.agent/skills/` before working in an area; keep skills and their evolution log current with code/workflow changes.
 - Keep new fork feature logic in `:opinionated`; upstream modules must not depend on it and should expose only small generic seams.
 - Put upstream/shared user-visible strings in English `ui/i18n/src/main/res/values/strings.xml` and fork-only strings in `opinionated/src/main/res/values/strings.xml` with unique `opinionated_` names; do not edit translated `values-*` files.
 - Checkstyle/SpotBugs/Lint are configured (`./gradlew checkstyle lint`); CI runs wrapper validation, static analysis, unit tests for Play debug/release and free release, and emulator tests.
@@ -136,19 +138,26 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
   - Cache directory: `~/.cache/antennapod-adb`.
   - Debug APK path: `app/build/outputs/apk/play/debug/app-play-debug.apk`; release: `app/build/outputs/apk/play/release/app-play-release.apk`.
   - `ALLOW_UNINSTALL=1` allows uninstalling a conflicting package before install (release uninstall wipes only `de.danoeh.antennapod.opinionated` data; official `de.danoeh.antennapod` and debug data are untouched).
-- Opinionated versioning: `opinionated-version.txt` holds our own semantic version (starts `1.0.0`). With `-PopinionatedSuffix=true`, versionName is `<our semver>+upstream.<upstream version>`, e.g. `1.0.1+upstream.3.13.0-beta4`. The release workflow increments the patch version, commits the bump back to `opinionated` with `[skip ci]`, and then builds that version.
+- Opinionated versioning: `opinionated-version.txt` holds our own semantic version (starts `1.0.0`). With `-PopinionatedSuffix=true`, versionName is `<our semver>+upstream.<upstream version>`, e.g. `1.0.1+upstream.3.13.0-beta4`. Bump the patch version manually for every code change and add a matching non-empty entry to `opinionated/src/main/assets/opinionated-release-notes.json`; the release workflow validates and builds the current version without bumping it.
 - `scripts/build-opinionated.sh` delegates to `adb-wireless.sh pipeline-debug`.
 - `scripts/build-opinionated-release.sh` builds `:app:assembleRelease` signed with local keystore.
 - `scripts/generate-keystore.sh` creates `release-keystore.jks` if missing (idempotent; set `FORCE=1` to overwrite). Defaults: alias `opinionated`, store/key password `android` (local dev only).
 - `scripts/sync-release-secrets.sh` uploads base64 keystore and passwords/alias to GitHub secrets via `gh`.
-- `.github/workflows/release-opinionated.yml` runs on pushes to `opinionated` and manual dispatch: bumps `opinionated-version.txt` and pushes the bump commit, checks secrets, decodes keystore, builds signed release APKs with `-PopinionatedSuffix=true`, and creates/updates GitHub release `opinionated-v<semver>` with both free/play APKs.
+- `.github/workflows/release-opinionated.yml` runs on pushes to `opinionated` and manual dispatch: reads and validates `opinionated-version.txt`, extracts the matching release-notes JSON entry into GitHub release notes, checks secrets, decodes the keystore, builds signed release APKs with `-PopinionatedSuffix=true`, and creates/updates GitHub release `opinionated-v<semver>` with both free/play APKs and notes.
 - Release signing Gradle properties: `releaseStoreFile`, `releaseStorePassword`, `releaseKeyAlias`, `releaseKeyPassword` (in `app/build.gradle` `signingConfigs.releaseConfig`).
 
-### 5.5 GPL compliance and spin-off screens
+### 5.5 What's new and release notes
+
+- **Single source of truth**: `opinionated/src/main/assets/opinionated-release-notes.json` maps exact semver strings (for example `1.0.7`) to arrays of plain-text bullet strings. Both the in-app dialog and GitHub release workflow read this file.
+- **In-app (`:opinionated`)**: `WhatsNew` reads the package `versionName`, strips any `+upstream...` suffix, loads notes for that version, and shows a `MaterialAlertDialogBuilder` dialog once per version (SharedPreferences `opinionated_whats_new` key `last_seen_version`). `OpinionatedBootstrap.onMainActivityStarted(Context)` calls `WhatsNew.showIfNeeded(Context)` on main activity start.
+- **About entry**: `OpinionatedAboutFragment` inserts "What's new" after the fork About entry and shifts later preference orders by 2; clicking shows the current notes or a fallback message. Fork-only strings use `opinionated_` names in `opinionated/src/main/res/values/strings.xml`.
+- **Release requirement**: every version in `opinionated-version.txt` must have a matching non-empty JSON entry; the workflow fails otherwise.
+
+### 5.6 GPL compliance and spin-off screens
 
 - AntennaPod is GPL-3.0; this fork keeps `LICENSE` and adds `NOTICE` with the modification statement and source URL.
 - `MainPreferencesFragment` removes upstream's unofficial-package hash check and warning; the Project category stays visible. It delegates about/bug-report fragment creation and documentation/contribute link overrides (plus hiding the upstream forum link) to `OpinionatedUi`.
-- `OpinionatedAboutFragment` adds an "AntennaPod Opinionated (unofficial)" entry linking to the fork repository; `OpinionatedBugReportFragment` links to the fork's GitHub issues, hides the upstream forum button, and shows fork-specific guidance. Fork-only strings live in `opinionated/src/main/res/values/strings.xml`; upstream `AboutFragment`, `BugReportFragment`, `preferences_about.xml`, and `ui/i18n` stay unchanged.
+- `OpinionatedAboutFragment` adds an "AntennaPod Opinionated (unofficial)" entry linking to the fork repository and the What's new entry; `OpinionatedBugReportFragment` links to the fork's GitHub issues, hides the upstream forum button, and shows fork-specific guidance. Fork-only strings live in `opinionated/src/main/res/values/strings.xml`; upstream `AboutFragment`, `BugReportFragment`, `preferences_about.xml`, and `ui/i18n` stay unchanged.
 - Release tags and source archives provide the corresponding source for published APK releases.
 
 ## 6. Architectural decisions and trade-offs considered
@@ -159,8 +168,10 @@ The project is a Gradle multi-module Android app (`settings.gradle`), split by r
 - **Release key handling**: keystore is gitignored; CI receives base64 through GitHub Secrets; local defaults are only for convenience, production users should override environment variables/generate their own keys.
 - **Service decoupling**: download/sync/playback communicate through interfaces, EventBus, database, and Media3 sessions rather than direct module coupling; this keeps flavors (`free`/`play`) and Wear OS integration isolated.
 
----
+## 7. Development skills
 
+- `.agent/README.md` indexes the evolving skills under `.agent/skills/` covering architecture, fork seams, fork features, build/test/device workflow, release/versioning, upstream sync, code style, and device data scripts.
+- Skills should be updated alongside changes to the code, architecture, workflows, or scripts they describe, and meaningful updates are recorded in the index's evolution log.
 
 ---
 

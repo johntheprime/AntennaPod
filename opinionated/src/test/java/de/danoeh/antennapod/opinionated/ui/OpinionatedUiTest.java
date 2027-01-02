@@ -28,6 +28,7 @@ import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
 import de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -128,10 +129,12 @@ public class OpinionatedUiTest {
         PreferenceScreen screen = fragment.getPreferenceScreen();
         int versionIndex = indexOfKey(screen, "about_version");
         int forkIndex = indexOfKey(screen, "about_opinionated");
+        int whatsNewIndex = indexOfKey(screen, "about_opinionated_whats_new");
         int contributorsIndex = indexOfKey(screen, "about_contributors");
         assertTrue(versionIndex >= 0);
         assertEquals(versionIndex + 1, forkIndex);
-        assertEquals(forkIndex + 1, contributorsIndex);
+        assertEquals(forkIndex + 1, whatsNewIndex);
+        assertEquals(whatsNewIndex + 1, contributorsIndex);
 
         Preference forkPreference = screen.findPreference("about_opinionated");
         assertNotNull(forkPreference);
@@ -139,6 +142,25 @@ public class OpinionatedUiTest {
         assertEquals(fragment.getString(R.string.opinionated_about_summary), forkPreference.getSummary());
         assertNotNull(forkPreference.getIcon());
         assertNotNull(forkPreference.getOnPreferenceClickListener());
+
+        Preference whatsNewPreference = screen.findPreference("about_opinionated_whats_new");
+        assertNotNull(whatsNewPreference);
+        assertEquals(fragment.getString(R.string.opinionated_whats_new_pref_title),
+                whatsNewPreference.getTitle());
+        assertNotNull(whatsNewPreference.getIcon());
+        assertNotNull(whatsNewPreference.getOnPreferenceClickListener());
+        whatsNewPreference.getOnPreferenceClickListener().onPreferenceClick(whatsNewPreference);
+        assertTrue(ShadowDialog.getLatestDialog().isShowing());
+    }
+
+    @Test
+    public void whatsNewLoadsReleaseNotesAndParsesVersion() {
+        Context context = RuntimeEnvironment.getApplication();
+        assertEquals("1.0.7", WhatsNew.toSemver("1.0.7+upstream.3.13.0-beta4"));
+        List<String> notes = WhatsNew.getReleaseNotes(context, "1.0.7");
+        assertFalse(notes.isEmpty());
+        assertTrue(notes.get(0).contains("What's new"));
+        assertTrue(WhatsNew.getReleaseNotes(context, "9.9.9").isEmpty());
     }
 
     @Test

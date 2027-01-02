@@ -11,6 +11,7 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
 - 功能开发：从 `opinionated` 拉出独立功能分支，开发完成后合并回 `opinionated`。
 - 同步上游：先将本地 `develop` fast-forward 到 `upstream/develop` 并推送镜像，再在 `opinionated` 上 `git merge --no-ff upstream/develop`。冲突立即解决，合并结果必须可编译。
 - 减少合并冲突的原则：只改必要的上游文件，不重排/格式化上游代码，新功能尽量做成可选项，fork 专属文档放入新文件（如本文件、`FEATURE_FIXES.md`、`FINDINGS.md`）。`AGENTS.md` 和 `README.md` 是有意的 fork 定制修改。
+- 持续演进的开发技能位于 `.agent/`，索引为 `.agent/README.md`；代码、架构、工作流或脚本变更时同步更新相关技能。
 
 ## 2. 模块结构
 
@@ -22,7 +23,7 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
   - `MainActivity` 承载抽屉/底部导航、Fragment 页面和迷你播放器底部弹层；页面在 `ui/screen/*`，操作按钮在 `actionbutton`。
   - 产品风味：`free` 和 `play`；`play` 增加 Chromecast 与 Wear OS 依赖，`free` 使用空实现存根。
   - `common.gradle`/`playFlavor.gradle` 提供共享配置与风味；`-PopinionatedSuffix=true` 会把 `app_name` 覆盖为 `AntennaPod Opinionated`（release）和 `AntennaPod Opinionated Debug`（debug）。
-- **`:opinionated`**：fork 功能包（Android 库，命名空间 `de.danoeh.antennapod.opinionated`）。包含 `OpinionatedBootstrap`、启动自动播放（`AutoPlayPreferences`、`AutoPlayVolumeRule`、`AutoPlayOnLaunchController`、`OpinionatedPlaybackPreferences`、`AutoPlayVolumeScheduleDialogFragment`）、小宇宙/喜马拉雅拦截器/生成器/搜索器及测试，以及 GPL 界面/添加订阅辅助类（`OpinionatedUi`、`OpinionatedAboutFragment`、`OpinionatedBugReportFragment`、`AddFeedWebsiteAction`）。上游模块永不依赖它；`:app` 依赖它并只调用一次 bootstrap。
+- **`:opinionated`**：fork 功能包（Android 库，命名空间 `de.danoeh.antennapod.opinionated`）。包含 `OpinionatedBootstrap`、启动自动播放（`AutoPlayPreferences`、`AutoPlayVolumeRule`、`AutoPlayOnLaunchController`、`OpinionatedPlaybackPreferences`、`AutoPlayVolumeScheduleDialogFragment`）、小宇宙/喜马拉雅拦截器/生成器/搜索器及测试、更新说明（`WhatsNew` 与 `assets/opinionated-release-notes.json`），以及 GPL 界面/添加订阅辅助类（`OpinionatedUi`、`OpinionatedAboutFragment`、`OpinionatedBugReportFragment`、`AddFeedWebsiteAction`）。上游模块永不依赖它；`:app` 依赖它并只调用一次 bootstrap。
 - **`:model`**：纯数据模型（`Feed`、`FeedItem`、`FeedMedia`、`Chapter`、`Playable`），不依赖 Android，不含业务逻辑。
 - **`:event`**：GreenRobot EventBus 事件对象，用于跨组件通信（播放状态、下载进度、订阅刷新、睡眠定时等）。
 - **`:net:common`**：共享 OkHttp 客户端（`AntennapodHttpClient`）、User-Agent/认证/代理拦截器、网络工具，以及供 fork 包使用的通用 `addInterceptor(Interceptor)` 扩展接口。
@@ -86,6 +87,7 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
 - Java 21 工具链；编译器启用 `-Xlint:all` 与 `-Werror`，新增警告可能导致编译失败。
 - 禁止主线程访问数据库：`DBReader` 在调用线程执行，写操作统一走 `DBWriter`。
 - 跨组件状态更新用 EventBus，持久化用 `DBWriter`，可延迟后台任务用 WorkManager，异步用 RxJava/Executor。
+- 在某个领域开展工作前先阅读 `.agent/README.md` 和 `.agent/skills/` 下的相关技能；代码/工作流变更时保持技能及其演进日志同步。
 - 新的 fork 功能逻辑放在 `:opinionated`；上游模块不得依赖它，只暴露少量通用扩展点。
 - 上游/共享文案放在英文 `ui/i18n/src/main/res/values/strings.xml`，fork 专属文案放在 `opinionated/src/main/res/values/strings.xml` 并使用唯一 `opinionated_` 前缀；不要修改 `values-*` 翻译文件。
 - Checkstyle/SpotBugs/Lint 已配置（`./gradlew checkstyle lint`）；CI 包含 wrapper 校验、静态分析、Play debug/release 与 free release 单元测试、模拟器测试。
@@ -136,19 +138,26 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
   - 缓存目录：`~/.cache/antennapod-adb`。
   - Debug APK：`app/build/outputs/apk/play/debug/app-play-debug.apk`；Release APK：`app/build/outputs/apk/play/release/app-play-release.apk`。
   - `ALLOW_UNINSTALL=1` 可在签名/版本冲突时先卸载冲突包（只丢 `de.danoeh.antennapod.opinionated` 数据，不影响官方 `de.danoeh.antennapod` 与 debug 数据）。
-- Opinionated 版本号：`opinionated-version.txt` 保存我们自己的语义化版本（初始 `1.0.0`）。启用 `-PopinionatedSuffix=true` 时，versionName 为 `<我们的 semver>+upstream.<上游版本>`，例如 `1.0.1+upstream.3.13.0-beta4`。发布工作流自动把 patch 加一，并以 `[skip ci]` 提交回 `opinionated`，然后按该版本构建。
+- Opinionated 版本号：`opinionated-version.txt` 保存我们自己的语义化版本（初始 `1.0.0`）。启用 `-PopinionatedSuffix=true` 时，versionName 为 `<我们的 semver>+upstream.<上游版本>`，例如 `1.0.1+upstream.3.13.0-beta4`。每次代码变更都需手动递增 patch 版本，并在 `opinionated/src/main/assets/opinionated-release-notes.json` 添加对应的非空条目；发布工作流只校验并按当前版本构建，不再自动递增版本号。
 - `scripts/build-opinionated.sh` 委托给 `adb-wireless.sh pipeline-debug`。
 - `scripts/build-opinionated-release.sh` 使用本地 keystore 构建 `:app:assembleRelease`。
 - `scripts/generate-keystore.sh` 在缺失时生成 `release-keystore.jks`（幂等，`FORCE=1` 可覆盖重生成）；默认别名 `opinionated`，密码 `android`（仅本地开发方便，可用环境变量覆盖）。
 - `scripts/sync-release-secrets.sh` 通过 `gh` 把 keystore base64、密码和别名写入 GitHub Secrets。
-- `.github/workflows/release-opinionated.yml` 在推送到 `opinionated` 或手动触发时：自动递增 `opinionated-version.txt` 并推送版本提交、校验 secrets、解码 keystore、以 `-PopinionatedSuffix=true` 构建已签名 free/play release APK，并创建/更新 GitHub Release `opinionated-v<semver>`。
+- `.github/workflows/release-opinionated.yml` 在推送到 `opinionated` 或手动触发时：读取并校验 `opinionated-version.txt`、把对应的更新说明 JSON 条目提取为 GitHub Release 说明、校验 secrets、解码 keystore、以 `-PopinionatedSuffix=true` 构建已签名 free/play release APK，并创建/更新包含 APK 与说明的 GitHub Release `opinionated-v<semver>`。
 - Release 签名 Gradle 属性：`releaseStoreFile`、`releaseStorePassword`、`releaseKeyAlias`、`releaseKeyPassword`（见 `app/build.gradle` 的 `signingConfigs.releaseConfig`）。
 
-### 5.5 GPL 合规与衍生版界面
+### 5.5 更新说明（What's new）
+
+- **单一数据源**：`opinionated/src/main/assets/opinionated-release-notes.json` 以精确 semver 字符串（如 `1.0.7`）为键，值为纯文本条目数组；应用内弹窗与 GitHub Release 工作流都读取该文件。
+- **应用内（`:opinionated`）**：`WhatsNew` 读取包 `versionName`，去掉 `+upstream...` 后缀，加载该版本说明，并用 `MaterialAlertDialogBuilder` 每版本仅展示一次（SharedPreferences `opinionated_whats_new` 的 `last_seen_version` 键）；`OpinionatedBootstrap.onMainActivityStarted(Context)` 在主界面启动时调用 `WhatsNew.showIfNeeded(Context)`。
+- **关于页入口**：`OpinionatedAboutFragment` 在 fork About 条目后插入 “What's new”，并将后续偏好顺序后移 2；点击显示当前版本说明或不可用提示。fork 专属字符串使用 `opinionated_` 前缀放在 `opinionated/src/main/res/values/strings.xml`。
+- **发布要求**：`opinionated-version.txt` 中的每个版本都必须有匹配的非空 JSON 条目，否则发布工作流失败。
+
+### 5.6 GPL 合规与衍生版界面
 
 - AntennaPod 采用 GPL-3.0；本 fork 保留 `LICENSE`，并新增 `NOTICE` 记录修改说明与源码地址。
 - `MainPreferencesFragment` 移除了上游针对非官方包名的哈希检查与警告；Project 分类保持显示，并把 about/report bug 页面创建以及文档/贡献链接覆盖（连同隐藏上游论坛链接）委托给 `OpinionatedUi`。
-- `OpinionatedAboutFragment` 新增 “AntennaPod Opinionated (unofficial)” 条目链接到本 fork 仓库；`OpinionatedBugReportFragment` 链接到本 fork 的 GitHub Issues，隐藏上游论坛按钮，并显示 fork 专属提示。fork 专属字符串位于 `opinionated/src/main/res/values/strings.xml`；上游 `AboutFragment`、`BugReportFragment`、`preferences_about.xml` 和 `ui/i18n` 保持不变。
+- `OpinionatedAboutFragment` 新增 “AntennaPod Opinionated (unofficial)” 条目链接到本 fork 仓库以及 What's new 入口；`OpinionatedBugReportFragment` 链接到本 fork 的 GitHub Issues，隐藏上游论坛按钮，并显示 fork 专属提示。fork 专属字符串位于 `opinionated/src/main/res/values/strings.xml`；上游 `AboutFragment`、`BugReportFragment`、`preferences_about.xml` 和 `ui/i18n` 保持不变。
 - 发布 tag 与源码归档提供已发布 APK 对应的完整源码。
 
 ## 6. 架构/实现取舍说明
@@ -158,6 +167,11 @@ AntennaPod 是一个开源 Android 播客管理应用，主体使用 Java 编写
 - **数据迁移安全**：设备脚本以读取/复制为主，本地备份，校验 SQLite 完整性和版本，显式重写包路径，空间不足或包缺失时立即失败；源 debug 数据永不删除。
 - **发布密钥管理**：keystore 被 git 忽略，CI 通过 GitHub Secrets 接收 base64；本地默认值仅方便开发，正式使用应覆盖环境变量或生成自己的密钥。
 - **服务解耦**：下载/同步/播放通过接口、EventBus、数据库和 Media3 Session 通信，避免模块直接耦合，便于维护 `free`/`play` 风味和 Wear OS 集成。
+
+## 7. 开发技能
+
+- `.agent/README.md` 汇总 `.agent/skills/` 下持续演进的技能，覆盖架构、fork 扩展点、fork 功能、构建/测试/设备、发布/版本、上游同步、代码风格和设备数据脚本。
+- 代码、架构、工作流或脚本变更时应同步更新对应技能，并在索引的演进日志中记录重要更新。
 
 ---
 

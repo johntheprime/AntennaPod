@@ -17,6 +17,7 @@ Minimal upstream integration:
 - Keep GPL-3.0 compliance: keep `LICENSE` and `NOTICE`, publish corresponding source (public repo and release tags), point About/Report bug to our fork, and do not restore upstream's unofficial-package warning in `MainPreferencesFragment`.
 - Upstream syncs must preserve all fork-owned files and intentional modifications. Before committing an upstream merge, run the divergence checklist in `docs/opinionated-upstream-sync.md`. Never resolve conflicts for those files with `--ours`/`--theirs`; re-apply the documented fork changes.
 - Fork features live in the root-level `:opinionated` Android library module (`docs/opinionated-module-analysis.md`); keep new feature logic in the pack and minimize upstream seams.
+- Development skills live under `.agent/` with the index at `.agent/README.md`; read the relevant skill before changing its area and update affected skill files when code, architecture, workflows, or scripts change.
 
 Local build, test, install pipeline (wireless ADB):
 - `scripts/adb-wireless.sh` discovers and connects to the phone over Wi-Fi and is the standard local pipeline entry point for this project.
@@ -34,14 +35,14 @@ Release signing and GitHub release:
 - Build/sign env vars: `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (local defaults: `release-keystore.jks`, `android`, `opinionated`, `android`).
 - Sync local keystore credentials to GitHub secrets with `scripts/sync-release-secrets.sh`.
 - GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
-- Opinionated semantic version lives in `opinionated-version.txt`; bump the patch version every time code changes, even before a release. The release workflow bumps the patch version, commits the bump back to `opinionated` with `[skip ci]`, and builds APKs with versionName `<semver>+upstream.<upstream version>`.
-- `.github/workflows/release-opinionated.yml` builds signed free/play release APKs on pushes to `opinionated` (or manual dispatch) and publishes them as GitHub release `opinionated-v<semver>`.
+- Opinionated semantic version lives in `opinionated-version.txt`; bump the patch version every time code changes, even before a release. The release workflow does not bump it; it validates the current version and requires a matching non-empty entry in `opinionated/src/main/assets/opinionated-release-notes.json`.
+- `.github/workflows/release-opinionated.yml` builds signed free/play release APKs with versionName `<semver>+upstream.<upstream version>` on pushes to `opinionated` (or manual dispatch), uses the matching release-notes JSON entry as the GitHub release notes, and publishes `opinionated-v<semver>`.
 
 Device data transfer scripts (run manually, device must be rooted):
 - `scripts/transfer_debug_to_release.py`: copies debug app DB, prefs, downloaded media and cache to the opinionated release app (`de.danoeh.antennapod.opinionated`), rewrites paths, never deletes/clears debug data, backs up both sides locally. Supports `--dry-run`.
 - `scripts/transfer_downloads_to_debug.py`: copies downloaded episodes from the opinionated release app to debug (preserves debug data).
 - `scripts/add_downloaded_episodes_to_queue.py`: appends downloaded episodes missing from the queue.
-- Custom features currently include auto-play on launch (with time-based volume rules and suppression), Xiaoyuzhou/Ximalaya URL subscription support, and the scripts above. See `docs/opinionated-architecture-en.md` and `docs/opinionated-architecture-zh.md` for architecture and implementation notes.
+- Custom features currently include auto-play on launch (with time-based volume rules and suppression), Xiaoyuzhou/Ximalaya URL subscription support, What's new release notes, and the scripts above. See `docs/opinionated-architecture-en.md` and `docs/opinionated-architecture-zh.md` for architecture and implementation notes, and `.agent/README.md` for evolving development skills.
 
 # Coding Style
 Never fix any warnings outside the code you wrote.

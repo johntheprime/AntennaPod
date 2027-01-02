@@ -10,6 +10,7 @@ import de.danoeh.antennapod.opinionated.feeds.xiaoyuzhou.XiaoyuzhouFeedIntercept
 import de.danoeh.antennapod.opinionated.feeds.xiaoyuzhou.XiaoyuzhouPodcastSearcher;
 import de.danoeh.antennapod.opinionated.feeds.ximalaya.XimalayaFeedInterceptor;
 import de.danoeh.antennapod.opinionated.feeds.ximalaya.XimalayaPodcastSearcher;
+import de.danoeh.antennapod.opinionated.ui.WhatsNew;
 import de.danoeh.antennapod.playback.base.QueueContinuationRegistry;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
@@ -45,6 +46,7 @@ public final class OpinionatedBootstrap {
     }
 
     public static void onMainActivityStarted(Context context) {
+        WhatsNew.showIfNeeded(context);
         AutoPlayOnLaunchController.onMainActivityStarted(context);
     }
 
